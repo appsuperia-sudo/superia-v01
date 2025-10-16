@@ -1,0 +1,616 @@
+import { useState, useMemo, useCallback, memo } from "react";
+import { Plus, Search, Phone, Mail, Car, Calendar, Star, Crown, User, Users, Filter, MapPin, Loader2, ChevronLeft, ChevronRight, Download, Smartphone } from "lucide-react";
+import { useDebounce } from "@/hooks/useDebounce";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { ClientStatut } from "@/types/superia";
+import { ClientDetailModal } from "@/components/ClientDetailModal";
+import { ClientFormModal } from "@/components/ClientFormModal";
+import { useClientsPaginated, useCreateClient, useUpdateClient, useDeleteClient, useClients } from "@/hooks/useClients";
+import { useInterventions } from "@/hooks/useInterventions";
+import type { Client as SupabaseClient } from "@/services/clientService";
+import { useToast } from "@/hooks/use-toast";
+import { aiPredictiveService } from "@/services/aiPredictiveService";
+import { useNativeIntegration } from "@/services/nativeIntegrationService";
+
+// ✅ CONNECTÉ SUPABASE - Données réelles depuis base de données avec PAGINATION
+
+const PAGE_SIZE = 50;
+
+const Clients = memo(() => {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedStatut, setSelectedStatut] = useState<ClientStatut | "all">("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedClient, setSelectedClient] = useState<any>(null);
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [formModalOpen, setFormModalOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [showAIInsights, setShowAIInsights] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
+  const { toast } = useToast();
+  const { syncContactsWithClients } = useNativeIntegration();
+
+  // 🤖 Données pour AI analytics
+  const { data: allClientsData } = useClients();
+  const { data: allInterventions } = useInterventions();
+
+  // 🔥 Récupération paginée depuis Supabase (50 clients max)
+  const { data: paginatedData, isLoading, error } = useClientsPaginated(
+    currentPage,
+    PAGE_SIZE,
+    debouncedSearchTerm || undefined,
+    selectedStatut === "all" ? undefined : selectedStatut
+  );
+  const createClientMutation = useCreateClient();
+  const updateClientMutation = useUpdateClient();
+  const deleteClientMutation = useDeleteClient();
+
+  const supabaseClients = paginatedData?.data || [];
+  const totalCount = paginatedData?.count || 0;
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+
+  // Adapter format Supabase vers format UI existant
+  const clients = useMemo(() => {
+    if (!supabaseClients) return [];
+
+    return supabaseClients.map((c: SupabaseClient) => ({
+      id: c.id,
+      nom: `${c.prenom || ''} ${c.nom}`.trim(),
+      telephone: c.telephone,
+      email: c.email,
+      statut: c.statut as ClientStatut,
+      vehicule: c.vehicule_marque ? {
+        marque: c.vehicule_marque as any,
+        modele: c.vehicule_modele || '',
+        annee: c.vehicule_annee
+      } : undefined,
+      adresse: {
+        rue: c.adresse_rue,
+        ville: c.adresse_ville,
+        code_postal: c.adresse_code_postal
+      },
+      notes: c.notes,
+      created_at: new Date(c.created_at),
+      updated_at: new Date(c.updated_at),
+      derniere_intervention: c.derniere_intervention ? new Date(c.derniere_intervention) : undefined,
+      ca_total: c.ca_total,
+      nombre_interventions: c.nombre_interventions
+    }));
+  }, [supabaseClients]);
+
+  // Reset page quand on change filtres
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  }, []);
+
+  const handleStatutChange = useCallback((statut: ClientStatut | "all") => {
+    setSelectedStatut(statut);
+    setCurrentPage(1);
+  }, []);
+
+  // Ouvrir détail client
+  const handleClientClick = useCallback((client: any) => {
+    setSelectedClient(client);
+    setDetailModalOpen(true);
+  }, []);
+
+  // Ouvrir formulaire création
+  const handleCreateClient = useCallback(() => {
+    console.log('➕ Ouverture formulaire création client');
+    setSelectedClient(null);
+    setFormMode("create");
+    setFormModalOpen(true);
+  }, []);
+
+  // Ouvrir formulaire édition
+  const handleEditClient = useCallback(() => {
+    console.log('✏️ Ouverture formulaire édition client:', selectedClient);
+    setFormMode("edit");
+    setDetailModalOpen(false);
+    setFormModalOpen(true);
+  }, [selectedClient]);
+
+  // Supprimer client
+  const handleDeleteClient = useCallback(() => {
+    if (!selectedClient) return;
+
+    // Confirmation moderne avec toast de confirmation
+    console.log('🗑️ Suppression client:', selectedClient.id);
+    deleteClientMutation.mutate(selectedClient.id, {
+      onSuccess: () => {
+        toast({
+          title: "✅ Client supprimé",
+          description: `${selectedClient.nom} a été supprimé avec succès`,
+        });
+        setDetailModalOpen(false);
+        setSelectedClient(null);
+      },
+      onError: (error) => {
+        console.error('❌ Erreur suppression:', error);
+        toast({
+          title: "❌ Erreur de suppression",
+          description: "Impossible de supprimer le client. Vérifiez qu'il n'a pas d'interventions en cours.",
+          variant: "destructive"
+        });
+      }
+    });
+  }, [selectedClient, deleteClientMutation, toast]);
+
+  // 📞 Handler Appeler
+  const handleCall = useCallback((e: React.MouseEvent, phone: string, clientName: string) => {
+    e.stopPropagation(); // Empêche l'ouverture du modal
+    console.log('📞 Appel vers:', phone, 'pour', clientName);
+    toast({
+      title: "📞 Appel en cours...",
+      description: `Appel vers ${clientName}`,
+    });
+    window.location.href = `tel:${phone}`;
+  }, [toast]);
+
+  // 📱 Import contacts Google
+  const handleImportGoogleContacts = useCallback(async () => {
+    setIsImporting(true);
+    console.log('📱 Import contacts Google...');
+
+    try {
+      const result = await syncContactsWithClients();
+
+      toast({
+        title: "✅ Import terminé !",
+        description: `${result.imported} importés • ${result.matched} déjà existants • ${result.skipped} ignorés`,
+      });
+
+      // Reload page to show new clients
+      window.location.reload();
+    } catch (error: any) {
+      console.error('❌ Erreur import contacts:', error);
+      toast({
+        title: "❌ Erreur import",
+        description: error.message || "Impossible d'importer les contacts Google",
+        variant: "destructive"
+      });
+    } finally {
+      setIsImporting(false);
+    }
+  }, [syncContactsWithClients, toast]);
+
+  // 💬 Handler SMS
+  const handleSendSMS = useCallback((e: React.MouseEvent, phone: string, clientName: string) => {
+    e.stopPropagation(); // Empêche l'ouverture du modal
+    console.log('💬 SMS vers:', phone, 'pour', clientName);
+    toast({
+      title: "💬 Ouverture SMS...",
+      description: `Message vers ${clientName}`,
+    });
+    window.location.href = `sms:${phone}`;
+  }, [toast]);
+
+  // Export CSV
+  const handleExportCSV = useCallback(() => {
+    const csvData = clients.map(c => ({
+      Nom: c.nom,
+      Téléphone: c.telephone,
+      Email: c.email || '',
+      Statut: c.statut,
+      Véhicule: c.vehicule ? `${c.vehicule.marque} ${c.vehicule.modele}` : '',
+      'CA Total': c.ca_total,
+      Interventions: c.nombre_interventions,
+      Ville: c.adresse?.ville || ''
+    }));
+
+    const headers = Object.keys(csvData[0] || {});
+    const csv = [
+      headers.join(','),
+      ...csvData.map(row => headers.map(h => `"${row[h as keyof typeof row]}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `clients_superia_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+
+    toast({
+      title: "✅ Export réussi",
+      description: `${clients.length} clients exportés`,
+    });
+  }, [clients, toast]);
+
+  const getStatusBadge = useCallback((statut: ClientStatut) => {
+    const variants = {
+      vip: "bg-gradient-to-r from-yellow-500/20 to-orange-500/20 text-yellow-400 border-yellow-500/50",
+      intéressant: "bg-gradient-to-r from-blue-500/20 to-purple-500/20 text-blue-400 border-blue-500/50",
+      commun: "bg-slate-700/50 text-slate-300 border-slate-600"
+    };
+
+    const labels = {
+      vip: "👑 VIP",
+      intéressant: "⭐ Intéressant",
+      commun: "👤 Commun"
+    };
+
+    const icons = {
+      vip: <Crown size={12} className="mr-1" />,
+      intéressant: <Star size={12} className="mr-1" />,
+      commun: <User size={12} className="mr-1" />
+    };
+
+    return (
+      <Badge className={`${variants[statut]} flex items-center gap-1`}>
+        {icons[statut]}
+        {labels[statut]}
+      </Badge>
+    );
+  }, []);
+
+  // Stats basées sur le total (pas que la page courante)
+  const clientStats = useMemo(() => ({
+    caTotal: clients.reduce((sum, c) => sum + c.ca_total, 0),
+  }), [clients]);
+
+  // Pagination info
+  const startIndex = (currentPage - 1) * PAGE_SIZE + 1;
+  const endIndex = Math.min(currentPage * PAGE_SIZE, totalCount);
+
+  // États de chargement et erreur (APRÈS tous les hooks)
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <span className="ml-2">Chargement clients...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <p className="text-red-500 mb-2">❌ Erreur chargement clients</p>
+          <p className="text-sm text-muted-foreground">{(error as Error).message}</p>
+          <p className="text-xs text-muted-foreground mt-2">Vérifie que le schéma SQL est appliqué dans Supabase</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 space-y-6 min-h-screen">
+      {/* Header SUPERIA */}
+      <div className="flex items-center justify-between bg-gradient-to-r from-slate-800/50 to-slate-700/50 rounded-2xl p-4 border border-slate-600">
+        <div className="flex items-center gap-3">
+          <div className="h-12 w-12 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 flex items-center justify-center">
+            <Users size={24} className="text-white" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent">
+              👥 Gestion Clients
+            </h1>
+            <p className="text-slate-400 text-sm">
+              {totalCount} clients • Page {currentPage}/{totalPages}
+            </p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            onClick={() => setShowAIInsights(!showAIInsights)}
+            variant="outline"
+            className={`border-slate-600 text-slate-300 hover:bg-slate-700 ${showAIInsights ? 'bg-purple-600/20 border-purple-500' : ''}`}
+          >
+            🤖 AI Insights
+          </Button>
+          <Button
+            onClick={handleImportGoogleContacts}
+            variant="outline"
+            className="border-slate-600 text-slate-300 hover:bg-slate-700 disabled:opacity-50"
+            disabled={isImporting}
+          >
+            {isImporting ? (
+              <>
+                <Loader2 size={18} className="mr-2 animate-spin" />
+                Import...
+              </>
+            ) : (
+              <>
+                <Smartphone size={18} className="mr-2" />
+                Import Google
+              </>
+            )}
+          </Button>
+          <Button
+            onClick={handleExportCSV}
+            variant="outline"
+            className="border-slate-600 text-slate-300 hover:bg-slate-700"
+          >
+            <Download size={18} className="mr-2" />
+            Export CSV
+          </Button>
+          <Button
+            onClick={handleCreateClient}
+            className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg"
+          >
+            <Plus size={18} className="mr-2" />
+            Nouveau client
+          </Button>
+        </div>
+      </div>
+
+      {/* 🤖 AI Insights Panel */}
+      {showAIInsights && allClientsData && allClientsData.length > 0 && (
+        <Card className="bg-gradient-to-br from-purple-900/20 to-blue-900/20 border-purple-500/50">
+          <CardHeader>
+            <CardTitle className="text-white flex items-center gap-2">
+              🤖 Intelligence Artificielle - Analyse Clients
+              <Badge className="bg-purple-500/20 text-purple-300">Perplexity Pro</Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
+                <p className="text-slate-400 text-sm mb-2">📊 Clients à risque</p>
+                <p className="text-3xl font-bold text-red-400">
+                  {allClientsData.filter(c => {
+                    const daysSinceLast = c.derniere_intervention
+                      ? Math.floor((Date.now() - new Date(c.derniere_intervention).getTime()) / (1000 * 60 * 60 * 24))
+                      : 999;
+                    return daysSinceLast > 90;
+                  }).length}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">Sans intervention &gt; 90j</p>
+              </div>
+              <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
+                <p className="text-slate-400 text-sm mb-2">⭐ Clients VIP actifs</p>
+                <p className="text-3xl font-bold text-yellow-400">
+                  {allClientsData.filter(c => c.statut === 'vip').length}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  {((allClientsData.filter(c => c.statut === 'vip').length / allClientsData.length) * 100).toFixed(1)}% du total
+                </p>
+              </div>
+              <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
+                <p className="text-slate-400 text-sm mb-2">💰 CA moyen/client</p>
+                <p className="text-3xl font-bold text-green-400">
+                  {(allClientsData.reduce((sum, c) => sum + (c.ca_total || 0), 0) / allClientsData.length).toFixed(0)}€
+                </p>
+                <p className="text-xs text-slate-500 mt-1">Sur {allClientsData.length} clients</p>
+              </div>
+              <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
+                <p className="text-slate-400 text-sm mb-2">🎯 Top performers</p>
+                <p className="text-3xl font-bold text-blue-400">
+                  {allClientsData.filter(c => (c.ca_total || 0) > 500).length}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">CA &gt; 500€</p>
+              </div>
+            </div>
+            <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
+              <p className="text-sm font-semibold text-white mb-2">💡 Recommandations IA</p>
+              <ul className="text-sm text-slate-300 space-y-1">
+                <li>• {allClientsData.filter(c => {
+                  const daysSinceLast = c.derniere_intervention
+                    ? Math.floor((Date.now() - new Date(c.derniere_intervention).getTime()) / (1000 * 60 * 60 * 24))
+                    : 999;
+                  return daysSinceLast > 90;
+                }).length} clients à contacter pour réengagement</li>
+                <li>• Potentiel de conversion "commun" vers "intéressant": {
+                  allClientsData.filter(c => c.statut === 'commun' && (c.ca_total || 0) > 200).length
+                } clients</li>
+                <li>• Opportunité VIP: {
+                  allClientsData.filter(c => c.statut === 'intéressant' && (c.ca_total || 0) > 500).length
+                } clients "intéressants" avec CA &gt; 500€</li>
+              </ul>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Recherche et filtres */}
+      <div className="space-y-4">
+        <div className="relative">
+          <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
+          <Input
+            placeholder="🔍 Rechercher un client, véhicule ou ville..."
+            className="pl-10 bg-slate-700/50 border-slate-600 text-slate-100 placeholder:text-slate-400 focus:border-green-500 focus:ring-green-500/20"
+            value={searchTerm}
+            onChange={(e) => handleSearchChange(e.target.value)}
+          />
+        </div>
+        
+        {/* Filtres statuts */}
+        <div className="flex gap-2 overflow-x-auto pb-2">
+          <Button
+            variant={selectedStatut === "all" ? "default" : "outline"}
+            size="sm"
+            onClick={() => handleStatutChange("all")}
+            className={selectedStatut === "all"
+              ? "bg-slate-600 text-white"
+              : "bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600"
+            }
+          >
+            <Filter size={14} className="mr-1" />
+            Tous {selectedStatut === "all" && `(${totalCount})`}
+          </Button>
+          <Button
+            variant={selectedStatut === "vip" ? "default" : "outline"}
+            size="sm"
+            onClick={() => handleStatutChange("vip")}
+            className={selectedStatut === "vip"
+              ? "bg-gradient-to-r from-yellow-600 to-orange-600 text-white"
+              : "bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600"
+            }
+          >
+            <Crown size={14} className="mr-1" />
+            VIP {selectedStatut === "vip" && `(${totalCount})`}
+          </Button>
+          <Button
+            variant={selectedStatut === "intéressant" ? "default" : "outline"}
+            size="sm"
+            onClick={() => handleStatutChange("intéressant")}
+            className={selectedStatut === "intéressant"
+              ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white"
+              : "bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600"
+            }
+          >
+            <Star size={14} className="mr-1" />
+            Intéressants {selectedStatut === "intéressant" && `(${totalCount})`}
+          </Button>
+          <Button
+            variant={selectedStatut === "commun" ? "default" : "outline"}
+            size="sm"
+            onClick={() => handleStatutChange("commun")}
+            className={selectedStatut === "commun"
+              ? "bg-slate-600 text-white"
+              : "bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600"
+            }
+          >
+            <User size={14} className="mr-1" />
+            Communs {selectedStatut === "commun" && `(${totalCount})`}
+          </Button>
+        </div>
+      </div>
+
+      {/* Info pagination */}
+      {totalCount > 0 && (
+        <div className="text-center text-sm text-slate-400">
+          Affichage {startIndex} - {endIndex} sur {totalCount} clients
+        </div>
+      )}
+
+      {/* Liste clients moderne SUPERIA */}
+      <div className="space-y-3">
+        {clients.map((client) => (
+          <Card
+            key={client.id}
+            onClick={() => handleClientClick(client)}
+            className="bg-gradient-to-br from-slate-800 to-slate-700 border-slate-600 hover:border-slate-500 hover:border-green-500/50 transition-all cursor-pointer"
+          >
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-gradient-to-r from-slate-600 to-slate-500 flex items-center justify-center">
+                    <span className="text-sm font-bold text-white">
+                      {client.nom.charAt(0)}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-white">
+                      {client.nom}
+                    </h3>
+                    {client.vehicule?.marque && (
+                      <div className="flex items-center gap-1 text-sm text-slate-400 mt-1">
+                        <Car size={12} />
+                        {client.vehicule.marque} {client.vehicule.modele} {client.vehicule.annee && `(${client.vehicule.annee})`}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {getStatusBadge(client.statut)}
+              </div>
+              
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="flex items-center gap-2 text-slate-400">
+                  <Phone size={12} />
+                  {client.telephone}
+                </div>
+                {client.adresse?.ville && (
+                  <div className="flex items-center gap-2 text-slate-400">
+                    <MapPin size={12} />
+                    {client.adresse.ville}
+                  </div>
+                )}
+                <div className="flex items-center gap-2 text-slate-400">
+                  <span className="text-green-400 font-medium">{client.ca_total}€</span>
+                  CA total
+                </div>
+                <div className="flex items-center gap-2 text-slate-400">
+                  <span className="text-blue-400 font-medium">{client.nombre_interventions}</span>
+                  interventions
+                </div>
+              </div>
+              
+              <div className="flex gap-2 mt-4">
+                <Button
+                  size="sm"
+                  onClick={(e) => handleCall(e, client.telephone, client.nom)}
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-green-500/50"
+                >
+                  📞 Appeler
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={(e) => handleSendSMS(e, client.telephone, client.nom)}
+                  variant="outline"
+                  className="flex-1 border-slate-600 text-slate-300 hover:bg-slate-600 transition-all duration-200 hover:scale-105"
+                >
+                  💬 SMS
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {clients.length === 0 && !isLoading && (
+        <div className="text-center py-8 bg-slate-800/50 rounded-xl border border-slate-600">
+          <Users size={48} className="mx-auto mb-4 text-slate-500" />
+          <p className="text-slate-400">Aucun client trouvé</p>
+          <p className="text-xs text-slate-500 mt-1">Modifiez vos critères de recherche</p>
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex justify-center items-center gap-4 mt-6">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+            className="bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600 disabled:opacity-50"
+          >
+            <ChevronLeft size={16} className="mr-1" />
+            Précédent
+          </Button>
+
+          <span className="text-sm text-slate-400">
+            Page {currentPage} / {totalPages}
+          </span>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages}
+            className="bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600 disabled:opacity-50"
+          >
+            Suivant
+            <ChevronRight size={16} className="ml-1" />
+          </Button>
+        </div>
+      )}
+
+      {/* Modal détail client */}
+      <ClientDetailModal
+        client={selectedClient}
+        open={detailModalOpen}
+        onClose={() => setDetailModalOpen(false)}
+        onEdit={handleEditClient}
+        onDelete={handleDeleteClient}
+      />
+
+      {/* Modal formulaire client */}
+      <ClientFormModal
+        open={formModalOpen}
+        onClose={() => setFormModalOpen(false)}
+        client={selectedClient}
+        mode={formMode}
+      />
+    </div>
+  );
+});
+
+Clients.displayName = 'Clients';
+export default Clients;

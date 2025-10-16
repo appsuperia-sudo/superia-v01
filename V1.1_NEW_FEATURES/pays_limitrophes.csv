@@ -1,0 +1,8 @@
+Pays,Indicatif,Type_frontière,Risque_arnaque,Notes
+Espagne,+34,Terrestre,Faible,Voisin direct
+Italie,+39,Terrestre,Faible,Voisin direct
+Suisse,+41,Terrestre,Très faible,Voisin riche
+Allemagne,+49,Terrestre,Faible,Voisin direct
+Belgique,+32,Terrestre,Faible,Voisin + francophone
+Luxembourg,+352,Terrestre,Très faible,Micro-état
+Royaume-Uni,+44,Maritime (Manche),Moyen,"Brexit, arnaques +"

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Gradient background moderne -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366f1;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#8b5cf6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#ec4899;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Gradient pour icône -->
+    <linearGradient id="iconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#f59e0b;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Ombre portée -->
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="16" stdDeviation="32" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+
+  <!-- Background arrondi -->
+  <rect width="1024" height="1024" fill="url(#bgGrad)" rx="180"/>
+
+  <!-- Groupe principal avec ombre -->
+  <g filter="url(#shadow)">
+
+    <!-- Cercle central (symbolise COM2000 / connectivité) -->
+    <circle cx="512" cy="480" r="280" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="6"/>
+    <circle cx="512" cy="480" r="240" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="4"/>
+
+    <!-- Éclair stylisé (puissance + rapidité) -->
+    <path d="M 600 220
+             L 440 480
+             L 520 480
+             L 400 740
+             L 620 520
+             L 540 520
+             L 660 220 Z"
+          fill="url(#iconGrad)"
+          stroke="#ffffff"
+          stroke-width="12"
+          stroke-linejoin="round"
+          stroke-linecap="round"/>
+
+    <!-- Points lumineux animés (IA) -->
+    <circle cx="380" cy="320" r="20" fill="#fbbf24">
+      <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="644" cy="320" r="20" fill="#fbbf24">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="2.2s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="512" cy="680" r="20" fill="#fbbf24">
+      <animate attributeName="opacity" values="0.6;1;0.6" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Engrenage subtil (tech / réparation) -->
+    <g opacity="0.3">
+      <circle cx="300" cy="400" r="40" fill="none" stroke="white" stroke-width="4"/>
+      <line x1="300" y1="360" x2="300" y2="340" stroke="white" stroke-width="4"/>
+      <line x1="300" y1="440" x2="300" y2="460" stroke="white" stroke-width="4"/>
+      <line x1="260" y1="400" x2="240" y2="400" stroke="white" stroke-width="4"/>
+      <line x1="340" y1="400" x2="360" y2="400" stroke="white" stroke-width="4"/>
+    </g>
+
+    <g opacity="0.3">
+      <circle cx="724" cy="580" r="40" fill="none" stroke="white" stroke-width="4"/>
+      <line x1="724" y1="540" x2="724" y2="520" stroke="white" stroke-width="4"/>
+      <line x1="724" y1="620" x2="724" y2="640" stroke="white" stroke-width="4"/>
+      <line x1="684" y1="580" x2="664" y2="580" stroke="white" stroke-width="4"/>
+      <line x1="764" y1="580" x2="784" y2="580" stroke="white" stroke-width="4"/>
+    </g>
+  </g>
+
+  <!-- Texte SUPERIA -->
+  <text x="512" y="900"
+        font-family="system-ui, -apple-system, sans-serif"
+        font-size="120"
+        font-weight="900"
+        fill="white"
+        text-anchor="middle"
+        letter-spacing="8">SUPERIA</text>
+</svg>

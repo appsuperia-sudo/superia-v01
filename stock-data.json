@@ -1,0 +1,167 @@
+{
+  "pieces": [
+    {
+      "reference": "POUSSOIR-DAV",
+      "nom": "Poussoir DAV",
+      "description": "Poussoir pour commodo DAV",
+      "categorie": "Composants COM2000",
+      "prix_achat": 5.00,
+      "prix_vente": 12.00,
+      "stock_actuel": 50,
+      "stock_minimum": 10,
+      "fournisseur": "Fournisseur Auto",
+      "emplacement": "A1"
+    },
+    {
+      "reference": "NAPPE-DELPHI",
+      "nom": "Nappe Delphi",
+      "description": "Nappe flexible pour commodo Delphi. Achats: 40pcs@44.38€ + 20pcs@20.34€ + 20pcs@23.15€",
+      "categorie": "Composants COM2000",
+      "prix_achat": 1.10,
+      "prix_vente": 2.50,
+      "stock_actuel": 42,
+      "stock_minimum": 15,
+      "fournisseur": "Delphi Parts",
+      "emplacement": "A2"
+    },
+    {
+      "reference": "AROBASE-DAV",
+      "nom": "@ DAV (Arobase électronique)",
+      "description": "Circuit électronique arobase pour DAV. Prix moyen pondéré de 8 achats",
+      "categorie": "Composants COM2000",
+      "prix_achat": 9.40,
+      "prix_vente": 20.00,
+      "stock_actuel": 21,
+      "stock_minimum": 10,
+      "fournisseur": "Fournisseur Électronique",
+      "emplacement": "A3"
+    },
+    {
+      "reference": "AROBASE-2000-DELPHI",
+      "nom": "@ 2000 Delphi",
+      "description": "Circuit arobase Delphi 2000. ATTENTION: 5 pcs en attente réception (commande 05/10/2025)",
+      "categorie": "Composants COM2000",
+      "prix_achat": 10.74,
+      "prix_vente": 25.00,
+      "stock_actuel": 24,
+      "stock_minimum": 10,
+      "fournisseur": "Delphi Parts",
+      "emplacement": "A4"
+    },
+    {
+      "reference": "AROBASE-2005-DELPHI",
+      "nom": "@ 2005 Delphi",
+      "description": "Circuit arobase Delphi 2005. Achat unique: 20pcs@181.46€",
+      "categorie": "Composants COM2000",
+      "prix_achat": 9.07,
+      "prix_vente": 22.00,
+      "stock_actuel": 20,
+      "stock_minimum": 8,
+      "fournisseur": "Delphi Parts",
+      "emplacement": "A5"
+    },
+    {
+      "reference": "AMPOULE-T5",
+      "nom": "Ampoules T5",
+      "description": "Ampoules T5 pour tableau de bord. Achat: 20pcs@2.09€ le 22/09/2025",
+      "categorie": "Éclairage",
+      "prix_achat": 0.10,
+      "prix_vente": 0.50,
+      "stock_actuel": 20,
+      "stock_minimum": 10,
+      "fournisseur": "Fournisseur Électrique",
+      "emplacement": "B1"
+    },
+    {
+      "reference": "AMPOULE-T5-LED",
+      "nom": "Ampoules T5 LED",
+      "description": "Ampoules T5 LED pour tableau de bord. Achat: 30pcs@4.88€ le 22/09/2025",
+      "categorie": "Éclairage",
+      "prix_achat": 0.16,
+      "prix_vente": 0.80,
+      "stock_actuel": 30,
+      "stock_minimum": 15,
+      "fournisseur": "Fournisseur Électrique",
+      "emplacement": "B2"
+    },
+    {
+      "reference": "MARQUEUR-BLANC-07",
+      "nom": "Marqueur Blanc 0.7mm",
+      "description": "Marqueur blanc pour marquage circuits. Achat: 5pcs@3.29€ le 03/10/2025",
+      "categorie": "Consommables",
+      "prix_achat": 0.66,
+      "prix_vente": 1.50,
+      "stock_actuel": 7,
+      "stock_minimum": 5,
+      "fournisseur": "Fournitures Bureau",
+      "emplacement": "C1"
+    },
+    {
+      "reference": "SCOTCH-MARRON",
+      "nom": "Scotch marron",
+      "description": "Ruban adhésif marron pour emballage. ALERTE: Stock faible 2/5",
+      "categorie": "Consommables",
+      "prix_achat": 1.50,
+      "prix_vente": 3.00,
+      "stock_actuel": 2,
+      "stock_minimum": 5,
+      "fournisseur": "Fournitures Bureau",
+      "emplacement": "C2"
+    },
+    {
+      "reference": "SCOTCH-TRANSPARENT",
+      "nom": "Scotch transparent",
+      "description": "Ruban adhésif transparent. ALERTE: Seuil critique 5/5",
+      "categorie": "Consommables",
+      "prix_achat": 1.00,
+      "prix_vente": 2.50,
+      "stock_actuel": 5,
+      "stock_minimum": 5,
+      "fournisseur": "Fournitures Bureau",
+      "emplacement": "C3"
+    },
+    {
+      "reference": "SCOTCH-CARTON",
+      "nom": "Scotch carton",
+      "description": "Ruban adhésif renforcé pour cartons. ALERTE: Stock faible 1/3",
+      "categorie": "Consommables",
+      "prix_achat": 2.00,
+      "prix_vente": 4.50,
+      "stock_actuel": 1,
+      "stock_minimum": 3,
+      "fournisseur": "Fournitures Bureau",
+      "emplacement": "C4"
+    },
+    {
+      "reference": "BOMBE-NETTOYANT",
+      "nom": "Bombe nettoyant contact",
+      "description": "Spray nettoyant pour contacts électroniques. ALERTE: Stock faible 1/2",
+      "categorie": "Consommables",
+      "prix_achat": 8.00,
+      "prix_vente": 15.00,
+      "stock_actuel": 1,
+      "stock_minimum": 2,
+      "fournisseur": "Fournisseur Chimie",
+      "emplacement": "C5"
+    }
+  ],
+  "stats": {
+    "total_references": 12,
+    "total_stock": 243,
+    "valeur_achat": 680.42,
+    "valeur_vente": 1452.50,
+    "marge_theorique": 772.08,
+    "marge_pourcentage": 113.4,
+    "alertes_stock_faible": [
+      "SCOTCH-MARRON (2/5)",
+      "SCOTCH-CARTON (1/3)",
+      "BOMBE-NETTOYANT (1/2)",
+      "SCOTCH-TRANSPARENT (5/5)"
+    ],
+    "categories": {
+      "Composants COM2000": 7,
+      "Éclairage": 2,
+      "Consommables": 5
+    }
+  }
+}

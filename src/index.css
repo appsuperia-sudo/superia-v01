@@ -1,0 +1,299 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* SUPERIA Design System - Dark theme with vibrant accents
+All colors MUST be HSL for consistency */
+
+@layer base {
+  :root {
+    /* Mobile safe area support */
+    --safe-area-inset-top: env(safe-area-inset-top);
+    --safe-area-inset-bottom: env(safe-area-inset-bottom);
+
+    /* Dark theme base colors */
+    --background: 222 14% 8%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 14% 10%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 14% 12%;
+    --popover-foreground: 210 40% 98%;
+
+    /* Electric cyan primary */
+    --primary: 194 100% 50%;
+    --primary-foreground: 222 14% 8%;
+    
+    /* Success green neon */
+    --success: 140 100% 50%;
+    --success-foreground: 222 14% 8%;
+
+    /* Warning orange vibrant */
+    --warning: 30 100% 60%;
+    --warning-foreground: 222 14% 8%;
+
+    /* Subtle secondary */
+    --secondary: 222 14% 15%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 222 14% 12%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 222 14% 15%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 75% 60%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 222 14% 18%;
+    --input: 222 14% 15%;
+    --ring: 194 100% 50%;
+
+    --radius: 0.75rem;
+    
+    /* Custom gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(194 100% 50%), hsl(194 100% 40%));
+    --gradient-success: linear-gradient(135deg, hsl(140 100% 50%), hsl(140 100% 40%));
+    --gradient-card: linear-gradient(180deg, hsl(222 14% 10%), hsl(222 14% 12%));
+    
+    /* Shadows with glow effects */
+    --shadow-glow: 0 0 20px hsl(194 100% 50% / 0.3);
+    --shadow-card: 0 4px 20px hsl(222 14% 4% / 0.3);
+    
+    /* Transitions */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    --sidebar-background: 0 0% 98%;
+
+    --sidebar-foreground: 240 5.3% 26.1%;
+
+    --sidebar-primary: 240 5.9% 10%;
+
+    --sidebar-primary-foreground: 0 0% 98%;
+
+    --sidebar-accent: 240 4.8% 95.9%;
+
+    --sidebar-accent-foreground: 240 5.9% 10%;
+
+    --sidebar-border: 220 13% 91%;
+
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  /* Light mode fallback - SUPERIA is primarily dark */
+  .light {
+    --background: 210 40% 98%;
+    --foreground: 222 14% 8%;
+    --card: 210 40% 98%;
+    --card-foreground: 222 14% 8%;
+    --primary: 194 100% 50%;
+    --primary-foreground: 210 40% 98%;
+    --border: 214 31% 91%;
+    --input: 214 31% 91%;
+  }
+}
+
+@layer utilities {
+  /* Safe area utilities pour mobile */
+  .pt-safe {
+    padding-top: max(env(safe-area-inset-top), 0.75rem);
+  }
+
+  .pb-safe {
+    padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+  }
+
+  .min-h-screen-safe {
+    min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  
+  /* Custom scrollbar for dark theme */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--muted));
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 3px;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.5);
+  }
+}
+
+@layer components {
+  /* Glow effect utility */
+  .glow-primary {
+    box-shadow: var(--shadow-glow);
+  }
+
+  /* Card with gradient background */
+  .card-gradient {
+    background: var(--gradient-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Animation utilities */
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-in;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* ===================================
+   FIX: RESPONSIVE & OVERFLOW ISSUES
+   =================================== */
+
+@layer base {
+  /* Prevent text overflow everywhere */
+  * {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  /* Container global pour mobile */
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Prevent horizontal scroll on mobile */
+  body {
+    overflow-x: hidden;
+    width: 100%;
+    max-width: 100vw;
+  }
+
+  /* Prevent content from overflowing viewport */
+  #root {
+    overflow-x: hidden;
+    width: 100%;
+    max-width: 100vw;
+  }
+}
+
+@layer utilities {
+  /* Prevent buttons from overflowing */
+  button, .btn {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Fix cards overflow */
+  .card, [class*="card"] {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  /* Fix tables overflow - make them scrollable */
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  /* Fix text truncation in badges */
+  .badge, [class*="badge"] {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+  }
+
+  /* Fix long emails/phones */
+  .text-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Responsive text sizes for mobile */
+  @media (max-width: 768px) {
+    h1 { font-size: 1.5rem !important; }
+    h2 { font-size: 1.25rem !important; }
+    h3 { font-size: 1.125rem !important; }
+
+    /* Reduce padding on mobile */
+    .p-6 { padding: 1rem !important; }
+    .p-8 { padding: 1.25rem !important; }
+    .px-6 { padding-left: 1rem !important; padding-right: 1rem !important; }
+    .py-6 { padding-top: 1rem !important; padding-bottom: 1rem !important; }
+
+    /* Fix grid gaps on mobile */
+    .gap-6 { gap: 1rem !important; }
+    .gap-4 { gap: 0.75rem !important; }
+    .gap-8 { gap: 1.25rem !important; }
+
+    /* Make buttons responsive */
+    button[class*="text-"], .btn {
+      font-size: 0.875rem !important;
+      padding: 0.5rem 0.75rem !important;
+    }
+
+    /* Fix modal width on mobile */
+    [role="dialog"] {
+      max-width: 95vw !important;
+      margin: 0.5rem !important;
+    }
+
+    /* Make inputs fit on mobile */
+    input, textarea, select {
+      font-size: 16px !important; /* Prevents iOS zoom */
+      max-width: 100%;
+    }
+  }
+
+  /* Fix flex wrapping issues */
+  .flex-wrap-mobile {
+    @media (max-width: 768px) {
+      flex-wrap: wrap;
+    }
+  }
+
+  /* Ensure containers don't overflow */
+  .container, .max-w-screen-xl, .max-w-7xl {
+    max-width: 100% !important;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  /* Fix long text in table cells */
+  td, th {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Allow table cells to wrap on mobile */
+  @media (max-width: 768px) {
+    td, th {
+      white-space: normal;
+      word-break: break-word;
+    }
+  }
+}

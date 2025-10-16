@@ -1,0 +1,15 @@
+Indicatif,Pays,Type_arnaque,Niveau_risque,Action
++225,Côte d'Ivoire,Romance/Héritage,ÉLEVÉ,BLOQUER
++224,Guinée,Romance/Héritage,ÉLEVÉ,BLOQUER
++233,Ghana,Romance/Loto,ÉLEVÉ,BLOQUER
++234,Nigeria,Romance/Héritage,TRÈS ÉLEVÉ,BLOQUER
++227,Niger,Romance,ÉLEVÉ,BLOQUER
++232,Sierra Leone,Romance,ÉLEVÉ,BLOQUER
++1876,Jamaïque,Cannabis/Romance,TRÈS ÉLEVÉ,BLOQUER
++1473,Grenade,Cannabis,TRÈS ÉLEVÉ,BLOQUER
++1869,St-Kitts,Cannabis,TRÈS ÉLEVÉ,BLOQUER
++380,Ukraine,Romance/Tech,MOYEN,Prudence
++7,Russie,Tech/Romance,MOYEN,Prudence
++90,Turquie,Romance,MOYEN,Prudence
++212,Maroc,Romance/Faux appels,ÉLEVÉ,Vérifier
++213,Algérie,Faux appels,ÉLEVÉ,Vérifier

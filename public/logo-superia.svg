@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Background gradient moderne -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#8B5CF6;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#EC4899;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#F59E0B;stop-opacity:1" />
+    </linearGradient>
+
+    <linearGradient id="iconGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#F3F4F6;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Shadow -->
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="8" stdDeviation="16" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- Cercle background avec gradient -->
+  <circle cx="256" cy="256" r="240" fill="url(#bgGradient)"/>
+
+  <!-- Forme principale: Éclair stylisé (SUPER power) + Engrenage (IA) -->
+  <g filter="url(#shadow)">
+
+    <!-- Engrenage tech (représente COM2000 / électronique) -->
+    <circle cx="256" cy="256" r="100" fill="url(#iconGradient)" opacity="0.3"/>
+    <path d="M 256 140
+             L 280 160 L 275 190 L 305 200 L 310 230 L 285 250
+             L 310 270 L 305 300 L 275 310 L 280 340 L 256 360
+             L 232 340 L 237 310 L 207 300 L 202 270 L 227 250
+             L 202 230 L 207 200 L 237 190 L 232 160 Z"
+          fill="none" stroke="url(#iconGradient)" stroke-width="3"/>
+
+    <!-- Éclair central stylisé "S" pour SUPERIA -->
+    <path d="M 300 140
+             L 230 240
+             L 270 240
+             L 210 360
+             L 280 270
+             L 240 270 Z"
+          fill="url(#iconGradient)"
+          stroke="url(#iconGradient)"
+          stroke-width="4"
+          stroke-linejoin="round"/>
+
+    <!-- Points lumineux (IA active) -->
+    <circle cx="190" cy="190" r="8" fill="#FFD700" opacity="0.9">
+      <animate attributeName="opacity" values="0.9;0.3;0.9" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="322" cy="190" r="8" fill="#FFD700" opacity="0.6">
+      <animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="256" cy="330" r="8" fill="#FFD700" opacity="0.8">
+      <animate attributeName="opacity" values="0.8;0.4;0.8" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Texte SUPERIA (optionnel - peut être retiré pour icône seule) -->
+  <text x="256" y="450"
+        font-family="Arial, sans-serif"
+        font-size="48"
+        font-weight="bold"
+        fill="white"
+        text-anchor="middle">SUPERIA</text>
+</svg>

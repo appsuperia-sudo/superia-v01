@@ -1,0 +1,27 @@
+<svg width="120" height="80" viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg">
+  <!-- Logo stylisé de commodo (commande au volant) -->
+  <defs>
+    <linearGradient id="commodoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#00D9FF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0891B2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Corps principal du commodo -->
+  <rect x="20" y="30" width="80" height="20" rx="10" fill="url(#commodoGrad)" />
+
+  <!-- Levier -->
+  <rect x="50" y="15" width="8" height="30" rx="4" fill="#001829" />
+  <circle cx="54" cy="12" r="6" fill="#00D9FF" />
+
+  <!-- Connecteur -->
+  <rect x="85" y="35" width="20" height="10" rx="2" fill="#003049" />
+  <rect x="100" y="37" width="2" height="6" fill="#00D9FF" />
+  <rect x="103" y="37" width="2" height="6" fill="#00D9FF" />
+
+  <!-- Détails de circuits électroniques -->
+  <line x1="30" y1="55" x2="90" y2="55" stroke="#00D9FF" stroke-width="1" opacity="0.6" />
+  <circle cx="40" cy="55" r="2" fill="#00D9FF" opacity="0.8" />
+  <circle cx="60" cy="55" r="2" fill="#00D9FF" opacity="0.8" />
+  <circle cx="80" cy="55" r="2" fill="#00D9FF" opacity="0.8" />
+</svg>

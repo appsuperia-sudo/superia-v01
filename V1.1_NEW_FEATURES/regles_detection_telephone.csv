@@ -1,0 +1,24 @@
+Préfixe,Type,Zone_géographique,Tarification,Risque_spam
+01,Fixe,Île-de-France*,Normale,Faible
+02,Fixe,Nord-Ouest + Réunion/Mayotte*,Normale,Faible
+03,Fixe,Nord-Est*,Normale,Faible
+04,Fixe,Sud-Est + Corse*,Normale,Faible
+05,Fixe,Sud-Ouest + Antilles/Guyane*,Normale,Faible
+06,Mobile,National,Mobile,Moyen
+07,Mobile,National,Mobile,Moyen
+0800-0805,Gratuit,National,GRATUIT,Faible
+0806-0809,Standard,National,Normale,Moyen
+081X,Surtaxé faible,National,"≤0,06€/min",ÉLEVÉ
+082X,Surtaxé moyen,National,"≤0,20€/min",ÉLEVÉ
+089X,Surtaxé élevé,National,"≤0,80€/min",TRÈS ÉLEVÉ
+09,VoIP/Pro,National,Normale,Moyen
+118XXX,Renseignements,National,Variable,Élevé
+0590,DOM Guadeloupe,Caraïbes,International,Faible
+0596,DOM Martinique,Caraïbes,International,Faible
+0594,DOM Guyane,Amérique du Sud,International,Faible
+0262,DOM Réunion,Océan Indien,International,Faible
+0269,DOM Mayotte,Océan Indien,International,Faible
++508,COM St-Pierre,Amérique du Nord,International,Très faible
++687,COM Nouvelle-Calédonie,Océanie,International,Très faible
++689,COM Polynésie,Océanie,International,Très faible
++681,COM Wallis-Futuna,Océanie,International,Très faible

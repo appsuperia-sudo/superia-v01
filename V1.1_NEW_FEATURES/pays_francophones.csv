@@ -1,0 +1,26 @@
+Pays,Indicatif,Continent,Niveau_francophonie,Risque_arnaque
+Belgique,+32,Europe,Officiel,Faible
+Suisse,+41,Europe,Officiel,Très faible
+Canada,+1,Amérique N,Officiel,Faible
+Monaco,+377,Europe,Officiel,Très faible
+Maroc,+212,Afrique,Courant,Moyen
+Algérie,+213,Afrique,Officiel,Moyen
+Tunisie,+216,Afrique,Courant,Moyen
+Sénégal,+221,Afrique,Officiel,Faible
+Côte d'Ivoire,+225,Afrique,Officiel,Faible
+Mali,+223,Afrique,Officiel,Faible
+Burkina Faso,+226,Afrique,Officiel,Faible
+Madagascar,+261,Afrique,Officiel,Faible
+Cameroun,+237,Afrique,Officiel,Faible
+Congo RDC,+243,Afrique,Officiel,Faible
+Congo Rep.,+242,Afrique,Officiel,Faible
+Gabon,+241,Afrique,Officiel,Faible
+Tchad,+235,Afrique,Officiel,Faible
+Niger,+227,Afrique,Officiel,Faible
+Togo,+228,Afrique,Officiel,Faible
+Bénin,+229,Afrique,Officiel,Faible
+Mauritanie,+222,Afrique,Officiel,Faible
+Djibouti,+253,Afrique,Officiel,Faible
+Comores,+269,Océan Indien,Officiel,Faible
+Vanuatu,+678,Océanie,Officiel,Faible
+Seychelles,+248,Océan Indien,Officiel,Faible
