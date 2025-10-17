@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ClientStatut } from "@/types/superia";
 import { ClientDetailModal } from "@/components/ClientDetailModal";
 import { ClientFormModal } from "@/components/ClientFormModal";
+import { ContactsImportModal } from "@/components/ContactsImportModal";
 import { useClientsPaginated, useCreateClient, useUpdateClient, useDeleteClient, useClients } from "@/hooks/useClients";
 import { useInterventions } from "@/hooks/useInterventions";
 import type { Client as SupabaseClient } from "@/services/clientService";
@@ -26,6 +27,7 @@ const Clients = memo(() => {
   const [selectedClient, setSelectedClient] = useState<any>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [formModalOpen, setFormModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [showAIInsights, setShowAIInsights] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -151,32 +153,18 @@ const Clients = memo(() => {
     window.location.href = `tel:${phone}`;
   }, [toast]);
 
-  // 📱 Import contacts Google
-  const handleImportGoogleContacts = useCallback(async () => {
-    setIsImporting(true);
-    console.log('📱 Import contacts Google...');
+  // 📱 Open import contacts modal
+  const handleOpenImportModal = useCallback(() => {
+    console.log('📱 Ouverture modal import contacts...');
+    setImportModalOpen(true);
+  }, []);
 
-    try {
-      const result = await syncContactsWithClients();
-
-      toast({
-        title: "✅ Import terminé !",
-        description: `${result.imported} importés • ${result.matched} déjà existants • ${result.skipped} ignorés`,
-      });
-
-      // Reload page to show new clients
-      window.location.reload();
-    } catch (error: any) {
-      console.error('❌ Erreur import contacts:', error);
-      toast({
-        title: "❌ Erreur import",
-        description: error.message || "Impossible d'importer les contacts Google",
-        variant: "destructive"
-      });
-    } finally {
-      setIsImporting(false);
-    }
-  }, [syncContactsWithClients, toast]);
+  // Handle import complete
+  const handleImportComplete = useCallback(() => {
+    console.log('✅ Import complet - Rechargement clients...');
+    // Reload page to show new clients
+    window.location.reload();
+  }, []);
 
   // 💬 Handler SMS
   const handleSendSMS = useCallback((e: React.MouseEvent, phone: string, clientName: string) => {
@@ -304,22 +292,12 @@ const Clients = memo(() => {
             🤖 AI Insights
           </Button>
           <Button
-            onClick={handleImportGoogleContacts}
+            onClick={handleOpenImportModal}
             variant="outline"
-            className="border-slate-600 text-slate-300 hover:bg-slate-700 disabled:opacity-50"
-            disabled={isImporting}
+            className="border-slate-600 text-slate-300 hover:bg-slate-700"
           >
-            {isImporting ? (
-              <>
-                <Loader2 size={18} className="mr-2 animate-spin" />
-                Import...
-              </>
-            ) : (
-              <>
-                <Smartphone size={18} className="mr-2" />
-                Import Google
-              </>
-            )}
+            <Smartphone size={18} className="mr-2" />
+            Import Contacts
           </Button>
           <Button
             onClick={handleExportCSV}
@@ -607,6 +585,13 @@ const Clients = memo(() => {
         onClose={() => setFormModalOpen(false)}
         client={selectedClient}
         mode={formMode}
+      />
+
+      {/* Modal import contacts */}
+      <ContactsImportModal
+        open={importModalOpen}
+        onOpenChange={setImportModalOpen}
+        onImportComplete={handleImportComplete}
       />
     </div>
   );
