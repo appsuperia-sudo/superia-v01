@@ -63,7 +63,7 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
               </div>
               <div>
                 <SheetTitle className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                  SUPERIA V1.1.21
+                  SUPERIA V1.1.22
                 </SheetTitle>
                 <SheetDescription className="text-xs text-slate-400">
                   🤖 AI-Powered • COM2000 Stellantis
@@ -162,7 +162,7 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
         {/* Footer */}
         <div className="px-6 py-4 bg-slate-800/50 border-t border-slate-700">
           <p className="text-xs text-slate-500 text-center">
-            SUPERIA V1.1.21 • COM2000 Stellantis
+            SUPERIA V1.1.22 • COM2000 Stellantis
           </p>
           <p className="text-xs text-slate-600 text-center mt-1">
             🤖 AI-Powered • React + Supabase

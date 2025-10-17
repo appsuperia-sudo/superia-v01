@@ -1,11 +1,12 @@
 import { useState, useMemo } from "react";
-import { Plus, Search, Clock, CheckCircle, AlertTriangle, Wrench, Package, Calendar, Euro, Loader2 } from "lucide-react";
+import { Plus, Search, Clock, CheckCircle, AlertTriangle, Wrench, Package, Calendar, Euro, Loader2, Camera } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { ReparationFormModal } from "@/components/ReparationFormModal";
+import { RepairPhotosModal } from "@/components/RepairPhotosModal";
 import { useInterventions, useInterventionStats } from "@/hooks/useInterventions";
 import type { Intervention } from "@/services/interventionService";
 
@@ -13,6 +14,8 @@ export default function Reparations() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatut, setSelectedStatut] = useState<Intervention['statut'] | "all">("all");
   const [formModalOpen, setFormModalOpen] = useState(false);
+  const [photosModalOpen, setPhotosModalOpen] = useState(false);
+  const [selectedIntervention, setSelectedIntervention] = useState<Intervention | null>(null);
   const { toast } = useToast();
 
   console.log('🔧 Reparations - Chargement...');
@@ -249,7 +252,20 @@ export default function Reparations() {
                   )}
                 </div>
 
-                <div className="flex gap-2 mt-4">
+                <div className="grid grid-cols-3 gap-2 mt-4">
+                  <Button
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      console.log('📸 Photos intervention:', intervention.numero_intervention);
+                      setSelectedIntervention(intervention);
+                      setPhotosModalOpen(true);
+                    }}
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    <Camera size={14} className="mr-1" />
+                    Photos
+                  </Button>
                   <Button
                     size="sm"
                     onClick={(e) => {
@@ -260,9 +276,9 @@ export default function Reparations() {
                         description: `${intervention.numero_intervention} - Édition bientôt disponible !`,
                       });
                     }}
-                    className="flex-1 bg-orange-600 hover:bg-orange-700 text-white"
+                    className="bg-orange-600 hover:bg-orange-700 text-white"
                   >
-                    🔧 Modifier
+                    🔧
                   </Button>
                   <Button
                     size="sm"
@@ -275,9 +291,9 @@ export default function Reparations() {
                       });
                     }}
                     variant="outline"
-                    className="flex-1 border-slate-600 text-slate-300 hover:bg-slate-600"
+                    className="border-slate-600 text-slate-300 hover:bg-slate-600"
                   >
-                    📋 Détails
+                    📋
                   </Button>
                 </div>
               </CardContent>
@@ -299,11 +315,21 @@ export default function Reparations() {
         </div>
       )}
 
-      {/* Modal */}
+      {/* Modals */}
       <ReparationFormModal
         open={formModalOpen}
         onClose={() => setFormModalOpen(false)}
       />
+
+      {selectedIntervention && (
+        <RepairPhotosModal
+          open={photosModalOpen}
+          onOpenChange={setPhotosModalOpen}
+          interventionId={selectedIntervention.id}
+          interventionNumero={selectedIntervention.numero_intervention}
+          clientId={selectedIntervention.client_id}
+        />
+      )}
     </div>
   );
 }
