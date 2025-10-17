@@ -26,6 +26,7 @@ export interface ContactInfo {
   name: string;
   phoneNumbers: string[];
   emails: string[];
+  organization?: string | null;
 }
 
 export interface NativePermissions {
@@ -249,7 +250,8 @@ class NativeIntegrationService {
       id: contact.contactId,
       name: contact.name?.display || 'Sans nom',
       phoneNumbers: contact.phones?.map(p => p.number || '') || [],
-      emails: contact.emails?.map(e => e.address || '') || []
+      emails: contact.emails?.map(e => e.address || '') || [],
+      organization: contact.organization?.company || null
     };
   }
 

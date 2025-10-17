@@ -58,8 +58,9 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
   const [searchTerm, setSearchTerm] = useState("");
   const [importProgress, setImportProgress] = useState(0);
   const [selectAll, setSelectAll] = useState(false);
+  const [filterProAccount, setFilterProAccount] = useState(true); // Par défaut filtrer compte pro
 
-  // Load contacts when modal opens
+  // Load contacts when modal opens or filter changes
   useEffect(() => {
     if (open) {
       loadContacts();
@@ -70,7 +71,7 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
       setImportProgress(0);
       setSelectAll(false);
     }
-  }, [open]);
+  }, [open, filterProAccount]); // Recharger si filtre change
 
   const loadContacts = async () => {
     setLoading(true);
@@ -78,8 +79,29 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
       console.log('📱 Chargement contacts téléphone...');
 
       // Get phone contacts
-      const phoneContacts = await getContacts(1000); // Max 1000 contacts
+      let phoneContacts = await getContacts(1000); // Max 1000 contacts
       console.log(`📱 ${phoneContacts.length} contacts récupérés`);
+
+      // Filtrer compte pro si activé
+      if (filterProAccount) {
+        phoneContacts = phoneContacts.filter(contact => {
+          // Vérifier si email contient electroservices35@gmail.com
+          const hasProEmail = contact.emails.some(email =>
+            email.toLowerCase().includes('electroservices35@gmail.com')
+          );
+
+          // Vérifier si organisation contient patterns pro (optionnel)
+          const hasProOrg = contact.organization && (
+            contact.organization.toLowerCase().includes('electroservices') ||
+            contact.organization.toLowerCase().includes('com2000') ||
+            contact.organization.toLowerCase().includes('superia')
+          );
+
+          return hasProEmail || hasProOrg;
+        });
+
+        console.log(`🔍 ${phoneContacts.length} contacts compte pro après filtrage`);
+      }
 
       // Get existing clients from Supabase
       const existingClients = await clientService.getAll();
@@ -271,6 +293,21 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
             Sélectionnez les contacts à importer dans Superia
           </DialogDescription>
         </DialogHeader>
+
+        {/* Filtre compte pro */}
+        <div className="flex items-center gap-2 p-3 bg-blue-900/20 border border-blue-500/30 rounded-lg">
+          <input
+            type="checkbox"
+            id="filterProAccount"
+            checked={filterProAccount}
+            onChange={(e) => setFilterProAccount(e.target.checked)}
+            disabled={loading || importing}
+            className="w-4 h-4 rounded border-slate-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-slate-900"
+          />
+          <label htmlFor="filterProAccount" className="text-sm text-slate-300 cursor-pointer">
+            Filtrer uniquement compte pro <strong className="text-blue-400">electroservices35@gmail.com</strong>
+          </label>
+        </div>
 
         {/* Search */}
         <div className="relative">
