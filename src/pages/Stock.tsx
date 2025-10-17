@@ -1,5 +1,5 @@
 import { useState, useMemo, lazy, Suspense } from "react";
-import { Package, Plus, Search, AlertTriangle, Loader2, Filter, X } from "lucide-react";
+import { Package, Plus, Search, AlertTriangle, Loader2, Filter, X, History } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { StockHistoryModal } from "@/components/StockHistoryModal";
 
 const StockAIOptimizer = lazy(() => import("@/components/StockAIOptimizer"));
 
@@ -27,6 +28,8 @@ export default function Stock() {
   const [statusFilter, setStatusFilter] = useState<StockStatusFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [sortBy, setSortBy] = useState<SortBy>("nom");
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [selectedPiece, setSelectedPiece] = useState<{ id: string; nom: string } | null>(null);
   const { toast } = useToast();
 
   // Récupération données Supabase
@@ -356,11 +359,23 @@ export default function Stock() {
                     </div>
                   )}
 
-                  <div className="mt-3 pt-3 border-t border-border/50">
+                  <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between">
                     <p className="text-xs text-muted-foreground">
                       {item.emplacement && `📍 ${item.emplacement} • `}
                       Mis à jour le {new Date(item.updated_at).toLocaleDateString('fr-FR')}
                     </p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedPiece({ id: item.id, nom: item.nom });
+                        setHistoryModalOpen(true);
+                      }}
+                      className="text-slate-400 hover:text-white"
+                    >
+                      <History size={14} className="mr-1" />
+                      Historique
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -383,6 +398,14 @@ export default function Stock() {
           </CardContent>
         </Card>
       )}
+
+      {/* Modal historique stock */}
+      <StockHistoryModal
+        open={historyModalOpen}
+        onOpenChange={setHistoryModalOpen}
+        pieceId={selectedPiece?.id || null}
+        pieceNom={selectedPiece?.nom || ''}
+      />
     </div>
   );
 }
