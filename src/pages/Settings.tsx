@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import packageJson from "../../package.json";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -177,7 +178,7 @@ export default function Settings() {
           </div>
         </div>
         <Badge className="bg-green-500/20 text-green-400 border-green-500/50">
-          v1.1.0
+          v{packageJson.version}
         </Badge>
       </div>
 
@@ -811,7 +812,7 @@ export default function Settings() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-slate-300 font-medium">
-                SUPERIA v1.1.0 - Gestion COM2000 Stellantis
+                SUPERIA v{packageJson.version} - Gestion COM2000 Stellantis
               </p>
               <p className="text-xs text-slate-400 mt-1">
                 🔧 Développé pour les artisans électroniques automobiles

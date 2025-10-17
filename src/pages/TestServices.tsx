@@ -19,8 +19,10 @@ export default function TestServices() {
   const { toast } = useToast();
   const [loading, setLoading] = useState<string | null>(null);
 
-  // États tests
-  const [smsPhone, setSmsPhone] = useState('0612345678');
+  // États tests - Numéro mémorisé
+  const [smsPhone, setSmsPhone] = useState(
+    () => localStorage.getItem('test_phone_number') || '0687906598'
+  );
   const [smsMessage, setSmsMessage] = useState('Test SMS depuis SUPERIA');
   const [transcript, setTranscript] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -325,7 +327,12 @@ export default function TestServices() {
           <Input
             placeholder="Numéro (06...)"
             value={smsPhone}
-            onChange={(e) => setSmsPhone(e.target.value)}
+            onChange={(e) => {
+              const newPhone = e.target.value;
+              setSmsPhone(newPhone);
+              localStorage.setItem('test_phone_number', newPhone);
+            }}
+            className="bg-slate-800 text-white border-slate-600"
           />
           <Textarea
             placeholder="Message"

@@ -22,7 +22,7 @@ const navItems = [
   { icon: Home, label: "Accueil", path: "/", color: "text-blue-400", emoji: "🏠", description: "Tableau de bord" },
   { icon: Users, label: "Clients", path: "/clients", color: "text-green-400", emoji: "👥", description: "Gestion clients" },
   { icon: FileText, label: "Factures", path: "/factures", color: "text-yellow-400", emoji: "💰", description: "Facturation" },
-  { icon: Package, label: "Stock", path: "/stock", color: "text-purple-400", emoji: "📦", description: "Pièces détachées" },
+  { icon: Package, label: "Stock", path: "/stock", color: "text-purple-400", emoji: "📦", description: "Gestion stock" },
   { icon: Calendar, label: "Planning", path: "/planning", color: "text-pink-400", emoji: "📅", description: "Rendez-vous" },
   { icon: MessageSquare, label: "SMS", path: "/sms", color: "text-cyan-400", emoji: "💬", description: "Messagerie" },
   { icon: Mic, label: "Assistant Vocal", path: "/voice-assistant", color: "text-purple-400", emoji: "🎤", description: "Mains libres" },
@@ -63,7 +63,7 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
               </div>
               <div>
                 <SheetTitle className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                  SUPERIA V1.1.28
+                  SUPERIA V1.1.29
                 </SheetTitle>
                 <SheetDescription className="text-xs text-slate-400">
                   🤖 AI-Powered • COM2000 Stellantis
@@ -162,7 +162,7 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
         {/* Footer */}
         <div className="px-6 py-4 bg-slate-800/50 border-t border-slate-700">
           <p className="text-xs text-slate-500 text-center">
-            SUPERIA V1.1.28 • COM2000 Stellantis
+            SUPERIA V1.1.29 • COM2000 Stellantis
           </p>
           <p className="text-xs text-slate-600 text-center mt-1">
             🤖 AI-Powered • React + Supabase
