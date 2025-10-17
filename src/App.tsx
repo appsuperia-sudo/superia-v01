@@ -21,6 +21,8 @@ import { SmartSMSPopup } from "./components/SmartSMSPopup";
 import CallManager from "./plugins/CallManager";
 import SMSReceiver from "./plugins/SMSReceiver";
 import { AICallWorkflowManager } from "./components/ai/AICallWorkflowManager";
+import { networkStatusService } from "./services/networkStatusService";
+import { WifiOff } from "lucide-react";
 
 // Lazy loading pour améliorer les performances
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -43,13 +45,16 @@ const Login = lazy(() => import("./pages/Login"));
 const queryClient = new QueryClient();
 
 const App = () => {
+  const [isOnline, setIsOnline] = useState(true);
   const [showPermissionsOnboarding, setShowPermissionsOnboarding] = useState(false);
   const [permissionsChecked, setPermissionsChecked] = useState(false);
 
   useEffect(() => {
+    const subscription = networkStatusService.onStatusChange().subscribe(setIsOnline);
     checkPermissions();
     initializeCallRecording();
     initializeSMSAndCallListeners();
+    return () => subscription.unsubscribe();
   }, []);
 
   const initializeCallRecording = async () => {
@@ -178,6 +183,13 @@ const App = () => {
               <div className="dark">
                 <Toaster />
                 <Sonner />
+
+                {!isOnline && (
+                  <div className="bg-red-500 text-white text-center p-2">
+                    <WifiOff className="inline-block mr-2" />
+                    Vous êtes hors ligne. Certaines fonctionnalités peuvent être indisponibles.
+                  </div>
+                )}
 
                 {/* Onboarding permissions - Affiché en premier */}
                 {showPermissionsOnboarding && (

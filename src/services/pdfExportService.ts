@@ -10,6 +10,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { COMPANY_INFO } from '@/constants/company';
 
 export interface FactureData {
   numero: string;
@@ -76,18 +77,18 @@ export interface AttestationData {
 class PDFExportService {
   private isNative: boolean = false;
 
-  // Informations entreprise (depuis .env)
+  // Informations entreprise (depuis constants/company.ts)
   private readonly ENTREPRISE = {
-    nom: import.meta.env.VITE_ENTREPRISE_NOM || 'SUPERIA',
-    activite: import.meta.env.VITE_ENTREPRISE_ACTIVITE || 'Réparation électronique automobile',
-    specialite: import.meta.env.VITE_ENTREPRISE_SPECIALITE || 'COM2000 Commodo Stellantis',
-    telephone: import.meta.env.VITE_ENTREPRISE_TEL || '',
-    email: import.meta.env.VITE_ENTREPRISE_EMAIL || '',
-    adresse: import.meta.env.VITE_ENTREPRISE_ADRESSE || '',
-    ville: import.meta.env.VITE_ENTREPRISE_VILLE || '',
-    code_postal: import.meta.env.VITE_ENTREPRISE_CODE_POSTAL || '',
-    siret: import.meta.env.VITE_ENTREPRISE_SIRET || '',
-    tva: import.meta.env.VITE_ENTREPRISE_TVA || '',
+    nom: COMPANY_INFO.name,
+    activite: 'Réparation électronique automobile',
+    specialite: COMPANY_INFO.speciality,
+    telephone: COMPANY_INFO.contact.phone,
+    email: COMPANY_INFO.contact.email,
+    adresse: COMPANY_INFO.address.street,
+    ville: COMPANY_INFO.address.city,
+    code_postal: COMPANY_INFO.address.postalCode,
+    siret: COMPANY_INFO.siret,
+    tva: COMPANY_INFO.tva.mention,
   };
 
   constructor() {
