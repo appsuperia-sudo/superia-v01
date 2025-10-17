@@ -1,5 +1,5 @@
 import { useState, useMemo, lazy, Suspense } from "react";
-import { Package, Plus, Search, AlertTriangle, Loader2 } from "lucide-react";
+import { Package, Plus, Search, AlertTriangle, Loader2, Filter, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,29 +7,92 @@ import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/ui/stat-card";
 import { useToast } from "@/hooks/use-toast";
 import { useStock, useStockStats } from "@/hooks/useStock";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const StockAIOptimizer = lazy(() => import("@/components/StockAIOptimizer"));
+
+type StockStatusFilter = "all" | "rupture" | "faible" | "ok";
+type CategoryFilter = "all" | string;
+type SortBy = "nom" | "quantite" | "valeur" | "statut";
 
 export default function Stock() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showAIOptimizer, setShowAIOptimizer] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StockStatusFilter>("all");
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
+  const [sortBy, setSortBy] = useState<SortBy>("nom");
   const { toast } = useToast();
 
   // Récupération données Supabase
   const { data: stockItems = [], isLoading, error } = useStock();
   const { data: stats } = useStockStats();
 
-  // Filtrage côté client
-  const filteredStock = useMemo(() => {
-    if (!searchTerm) return stockItems;
+  // Extraire catégories uniques
+  const categories = useMemo(() => {
+    const cats = new Set(stockItems.map(item => item.categorie).filter(Boolean));
+    return Array.from(cats).sort();
+  }, [stockItems]);
 
-    const term = searchTerm.toLowerCase();
-    return stockItems.filter(item =>
-      item.nom.toLowerCase().includes(term) ||
-      item.categorie?.toLowerCase().includes(term) ||
-      item.reference.toLowerCase().includes(term)
-    );
-  }, [stockItems, searchTerm]);
+  // Filtrage et tri côté client
+  const filteredStock = useMemo(() => {
+    let filtered = stockItems;
+
+    // Filtre recherche texte
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      filtered = filtered.filter(item =>
+        item.nom.toLowerCase().includes(term) ||
+        item.categorie?.toLowerCase().includes(term) ||
+        item.reference.toLowerCase().includes(term) ||
+        item.fournisseur?.toLowerCase().includes(term)
+      );
+    }
+
+    // Filtre statut stock
+    if (statusFilter !== "all") {
+      filtered = filtered.filter(item => {
+        if (statusFilter === "rupture") return item.stock_actuel === 0;
+        if (statusFilter === "faible") return item.stock_actuel > 0 && item.stock_actuel <= item.stock_minimum;
+        if (statusFilter === "ok") return item.stock_actuel > item.stock_minimum;
+        return true;
+      });
+    }
+
+    // Filtre catégorie
+    if (categoryFilter !== "all") {
+      filtered = filtered.filter(item => item.categorie === categoryFilter);
+    }
+
+    // Tri
+    const sorted = [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case "nom":
+          return a.nom.localeCompare(b.nom);
+        case "quantite":
+          return b.stock_actuel - a.stock_actuel; // Descendant
+        case "valeur":
+          return (b.stock_actuel * b.prix_vente) - (a.stock_actuel * a.prix_vente); // Descendant
+        case "statut":
+          // Priorité: rupture > faible > ok
+          const getStatusPriority = (item: typeof a) => {
+            if (item.stock_actuel === 0) return 0; // Rupture
+            if (item.stock_actuel <= item.stock_minimum) return 1; // Faible
+            return 2; // OK
+          };
+          return getStatusPriority(a) - getStatusPriority(b);
+        default:
+          return 0;
+      }
+    });
+
+    return sorted;
+  }, [stockItems, searchTerm, statusFilter, categoryFilter, sortBy]);
 
   // Stats calculées localement si pas de stats serveur
   const totalItems = stats?.total_quantite ?? stockItems.reduce((sum, item) => sum + item.stock_actuel, 0);
@@ -130,18 +193,98 @@ export default function Stock() {
         />
       </div>
 
-      {/* Search */}
+      {/* Search & Filters */}
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
-        <CardContent className="p-4">
+        <CardContent className="p-4 space-y-4">
+          {/* Recherche */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={16} />
             <Input
-              placeholder="Rechercher un article..."
+              placeholder="Rechercher par nom, référence, fournisseur..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 bg-background/50"
             />
           </div>
+
+          {/* Filtres */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as StockStatusFilter)}>
+              <SelectTrigger className="bg-background/50">
+                <SelectValue placeholder="Filtrer par statut" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">📊 Tous les statuts</SelectItem>
+                <SelectItem value="rupture">🔴 En rupture</SelectItem>
+                <SelectItem value="faible">⚠️ Stock faible</SelectItem>
+                <SelectItem value="ok">✅ Stock OK</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="bg-background/50">
+                <SelectValue placeholder="Filtrer par catégorie" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">📁 Toutes les catégories</SelectItem>
+                {categories.map((cat) => (
+                  <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={sortBy} onValueChange={(value) => setSortBy(value as SortBy)}>
+              <SelectTrigger className="bg-background/50">
+                <SelectValue placeholder="Trier par" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="nom">🔤 Nom (A-Z)</SelectItem>
+                <SelectItem value="quantite">📊 Quantité (Haut-Bas)</SelectItem>
+                <SelectItem value="valeur">💰 Valeur (Haut-Bas)</SelectItem>
+                <SelectItem value="statut">⚠️ Statut (Urgence)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Bouton reset filtres */}
+          {(searchTerm || statusFilter !== "all" || categoryFilter !== "all" || sortBy !== "nom") && (
+            <div className="flex justify-end">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearchTerm("");
+                  setStatusFilter("all");
+                  setCategoryFilter("all");
+                  setSortBy("nom");
+                }}
+                className="whitespace-nowrap"
+              >
+                <X size={14} className="mr-1" />
+                Réinitialiser
+              </Button>
+            </div>
+          )}
+
+          {/* Indicateur filtres actifs */}
+          {(statusFilter !== "all" || categoryFilter !== "all") && (
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-border/50">
+              <span className="text-xs text-muted-foreground">Filtres actifs:</span>
+              {statusFilter !== "all" && (
+                <Badge variant="secondary" className="text-xs">
+                  Statut: {statusFilter === "rupture" ? "Rupture" : statusFilter === "faible" ? "Faible" : "OK"}
+                </Badge>
+              )}
+              {categoryFilter !== "all" && (
+                <Badge variant="secondary" className="text-xs">
+                  Catégorie: {categoryFilter}
+                </Badge>
+              )}
+              <span className="text-xs text-muted-foreground ml-auto">
+                {filteredStock.length} résultat{filteredStock.length > 1 ? 's' : ''}
+              </span>
+            </div>
+          )}
         </CardContent>
       </Card>
 
