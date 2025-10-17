@@ -26,6 +26,7 @@ export interface SMSAction {
   phoneNumber: string;
   message: string;
   analysis: SMSAnalysis;
+  rdvExtracted?: RDVExtraction;
   actionTaken: string;
   success: boolean;
 }
@@ -36,6 +37,22 @@ export interface SMSAnalysis {
   urgency: 'haute' | 'moyenne' | 'basse';
   suggestedAction: string;
   shouldNotifyUser: boolean;
+}
+
+export interface RDVExtraction {
+  hasRDV: boolean;
+  rdv?: {
+    dateText: string; // Texte brut extrait ("demain", "18/10", "lundi")
+    dateISO?: string; // Date calculée ISO (YYYY-MM-DD)
+    heure: string; // HH:MM ou texte
+    lieu?: string; // Ville ou adresse
+  };
+  vehicule?: {
+    marque?: string;
+    modele?: string;
+  };
+  typeIntervention?: string; // "réparation commodo", "diagnostic", etc.
+  confidence: 'haute' | 'moyenne' | 'basse';
 }
 
 class SMSProcessingService {
@@ -184,7 +201,19 @@ class SMSProcessingService {
 
       console.log('🤖 Analyse IA:', analysis.intent, '/', analysis.sentiment);
 
-      // 3. Exécuter action selon l'analyse
+      // 3. Extraire infos RDV si SMS contient mention de rendez-vous
+      if (analysis.intent === 'confirmation_rdv' || sms.message.toLowerCase().includes('rdv') || sms.message.toLowerCase().includes('rendez-vous')) {
+        console.log('🎯 Tentative extraction RDV...');
+        const rdvExtraction = await this.extractRDVInfo(sms.message);
+        action.rdvExtracted = rdvExtraction;
+
+        // Si RDV détecté avec haute confiance, créer/mettre à jour RDV en BDD
+        if (rdvExtraction.hasRDV && rdvExtraction.confidence === 'haute') {
+          await this.createOrUpdateAppointment(client.id, rdvExtraction, client);
+        }
+      }
+
+      // 4. Exécuter action selon l'analyse
       const updateResult = await this.executeAction(client.id, sms, analysis);
       action.actionTaken = updateResult.action;
       action.success = updateResult.success;
@@ -333,6 +362,236 @@ Détermine:
       autre: 'Lire et répondre manuellement'
     };
     return actions[intent];
+  }
+
+  /**
+   * 🎯 EXTRACTION RDV - Extraire infos rendez-vous du SMS
+   */
+  private async extractRDVInfo(message: string): Promise<RDVExtraction> {
+    try {
+      console.log('🎯 Extraction RDV du SMS...');
+
+      const prompt = `
+Tu es un assistant spécialisé dans l'extraction d'informations de rendez-vous depuis des SMS.
+
+SMS reçu:
+"${message}"
+
+Contexte: Atelier réparation commodos automobile COM2000 Stellantis
+
+Extrait les informations suivantes (si présentes):
+1. RDV: date (texte brut), heure, lieu
+2. Véhicule: marque, modèle
+3. Type intervention: réparation commodo, diagnostic, etc.
+
+Réponds UNIQUEMENT en JSON (pas de markdown):
+{
+  "hasRDV": true/false,
+  "rdv": {
+    "dateText": "texte brut (ex: demain, 18/10, lundi prochain)",
+    "heure": "HH:MM ou texte (ex: 10h, matin)",
+    "lieu": "ville ou adresse si mentionné"
+  },
+  "vehicule": {
+    "marque": "marque si mentionnée",
+    "modele": "modèle si mentionné"
+  },
+  "typeIntervention": "type d'intervention si mentionné",
+  "confidence": "haute|moyenne|basse"
+}
+
+Si aucune info RDV, mettre hasRDV: false.
+Si info partielle, mettre confidence: basse ou moyenne.
+Si info complète (date + heure), mettre confidence: haute.
+`;
+
+      const response = await perplexityService.chat(prompt, {
+        temperature: 0.1,
+        max_tokens: 400
+      });
+
+      console.log('🤖 Réponse IA extraction RDV:', response);
+
+      // Parser réponse JSON
+      const cleanResponse = response.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      const extraction: RDVExtraction = JSON.parse(cleanResponse);
+
+      // Calculer dateISO si date texte fournie
+      if (extraction.hasRDV && extraction.rdv?.dateText) {
+        extraction.rdv.dateISO = this.parseDate(extraction.rdv.dateText);
+      }
+
+      console.log('✅ RDV extrait:', extraction);
+      return extraction;
+
+    } catch (error) {
+      console.error('❌ Erreur extraction RDV:', error);
+
+      // Fallback: extraction basique
+      return this.basicRDVExtraction(message);
+    }
+  }
+
+  /**
+   * Extraction RDV basique (fallback sans IA)
+   */
+  private basicRDVExtraction(message: string): RDVExtraction {
+    const lower = message.toLowerCase();
+
+    // Détection mots-clés RDV
+    const hasRDVKeywords = /\b(rdv|rendez-vous|demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\d{1,2}[h:]|\d{1,2}\/\d{1,2})/i.test(message);
+
+    if (!hasRDVKeywords) {
+      return { hasRDV: false, confidence: 'basse' };
+    }
+
+    // Extraction date basique
+    const dateMatch = message.match(/\b(demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/i);
+
+    // Extraction heure basique
+    const heureMatch = message.match(/\b(\d{1,2})[h:](\d{2})?\b/i);
+
+    const rdv: RDVExtraction['rdv'] = dateMatch ? {
+      dateText: dateMatch[1],
+      heure: heureMatch ? `${heureMatch[1].padStart(2, '0')}:${(heureMatch[2] || '00').padStart(2, '0')}` : 'non précisée'
+    } : undefined;
+
+    if (rdv) {
+      rdv.dateISO = this.parseDate(rdv.dateText);
+    }
+
+    return {
+      hasRDV: !!dateMatch || !!heureMatch,
+      rdv,
+      confidence: (dateMatch && heureMatch) ? 'moyenne' : 'basse'
+    };
+  }
+
+  /**
+   * Parser date texte → ISO (YYYY-MM-DD)
+   */
+  private parseDate(dateText: string): string {
+    const today = new Date();
+    const lower = dateText.toLowerCase();
+
+    // Demain
+    if (lower.includes('demain')) {
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      return tomorrow.toISOString().split('T')[0];
+    }
+
+    // Jours de la semaine
+    const jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+    const jourIndex = jours.findIndex(j => lower.includes(j));
+
+    if (jourIndex !== -1) {
+      const currentDay = today.getDay();
+      let daysToAdd = jourIndex - currentDay;
+      if (daysToAdd <= 0) daysToAdd += 7; // Semaine prochaine
+
+      const targetDate = new Date(today);
+      targetDate.setDate(targetDate.getDate() + daysToAdd);
+      return targetDate.toISOString().split('T')[0];
+    }
+
+    // Format JJ/MM ou JJ/MM/YYYY
+    const dateMatch = dateText.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+    if (dateMatch) {
+      const day = parseInt(dateMatch[1], 10);
+      const month = parseInt(dateMatch[2], 10) - 1; // 0-indexed
+      let year = dateMatch[3] ? parseInt(dateMatch[3], 10) : today.getFullYear();
+
+      // Année sur 2 chiffres
+      if (year < 100) {
+        year += 2000;
+      }
+
+      const parsedDate = new Date(year, month, day);
+      return parsedDate.toISOString().split('T')[0];
+    }
+
+    // Si aucun match, retourner texte brut (à traiter manuellement)
+    return dateText;
+  }
+
+  /**
+   * 📅 CRÉER/METTRE À JOUR RDV - Sauvegarder RDV extrait en BDD
+   */
+  private async createOrUpdateAppointment(
+    clientId: string,
+    rdvInfo: RDVExtraction,
+    client: any
+  ): Promise<void> {
+    try {
+      console.log('📅 Création/mise à jour RDV en BDD...');
+
+      if (!rdvInfo.rdv) {
+        console.warn('⚠️ Pas de données RDV à sauvegarder');
+        return;
+      }
+
+      const { dateISO, heure, lieu } = rdvInfo.rdv;
+
+      // Préparer données intervention
+      const interventionData: any = {
+        client_id: clientId,
+        statut: 'planifie',
+        source: 'sms_auto',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      // Date et heure
+      if (dateISO) {
+        interventionData.date_intervention = dateISO;
+      }
+      if (heure && heure.match(/\d{2}:\d{2}/)) {
+        interventionData.heure = heure;
+      }
+
+      // Description
+      const descriptionParts: string[] = [];
+      if (rdvInfo.typeIntervention) {
+        descriptionParts.push(rdvInfo.typeIntervention);
+      }
+      if (rdvInfo.vehicule?.marque || rdvInfo.vehicule?.modele) {
+        const vehiculeStr = [rdvInfo.vehicule.marque, rdvInfo.vehicule.modele].filter(Boolean).join(' ');
+        descriptionParts.push(`Véhicule: ${vehiculeStr}`);
+      }
+      if (lieu) {
+        descriptionParts.push(`Lieu: ${lieu}`);
+      }
+      if (descriptionParts.length > 0) {
+        interventionData.description = descriptionParts.join(' - ');
+      }
+
+      // Notes additionnelles
+      interventionData.notes = `RDV extrait automatiquement depuis SMS le ${new Date().toLocaleDateString('fr-FR')}`;
+
+      // Insérer dans table interventions
+      const { data, error } = await supabase
+        .from('interventions')
+        .insert(interventionData)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('❌ Erreur création RDV:', error);
+        // Si table interventions n'existe pas ou erreur, logger seulement
+        console.warn('⚠️ RDV non sauvegardé en BDD (table peut ne pas exister)');
+        return;
+      }
+
+      console.log('✅ RDV créé en BDD:', data.id);
+
+      // Mettre à jour notes client avec info RDV
+      const noteRDV = `📅 RDV ${dateISO || rdvInfo.rdv.dateText} ${heure} ${lieu ? `à ${lieu}` : ''} (extrait SMS)`;
+      await this.updateClientNotes(clientId, noteRDV);
+
+    } catch (error) {
+      console.error('❌ Erreur sauvegarde RDV:', error);
+    }
   }
 
   /**
