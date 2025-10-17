@@ -16,10 +16,19 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * PLUGIN CAPACITOR POUR ENVOI SMS
  * Permet d'envoyer des SMS depuis l'app Android
  */
-@CapacitorPlugin(name = "SMSSender")
+@CapacitorPlugin(
+    name = "SMSSender",
+    permissions = {
+        @com.getcapacitor.annotation.Permission(
+            strings = { Manifest.permission.SEND_SMS },
+            alias = "sendSms"
+        )
+    }
+)
 public class SMSSenderPlugin extends Plugin {
 
     private static final String TAG = "SMSSenderPlugin";
+    private static final int REQUEST_SEND_SMS = 1001;
 
     /**
      * Envoyer un SMS
@@ -42,10 +51,39 @@ public class SMSSenderPlugin extends Plugin {
         // Vérifier permission SEND_SMS
         if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.SEND_SMS)
                 != PackageManager.PERMISSION_GRANTED) {
+
+            // Demander permission
+            if (!getPermissionState("sendSms").equals("granted")) {
+                requestPermissionForAlias("sendSms", call, "sendSMSAfterPermission");
+                return;
+            }
+
             call.reject("Permission SEND_SMS refusée");
             return;
         }
 
+        executeSendSMS(call, phoneNumber, message);
+    }
+
+    /**
+     * Callback après demande de permission
+     */
+    @PluginMethod
+    public void sendSMSAfterPermission(PluginCall call) {
+        String phoneNumber = call.getString("phoneNumber");
+        String message = call.getString("message");
+
+        if (getPermissionState("sendSms").equals("granted")) {
+            executeSendSMS(call, phoneNumber, message);
+        } else {
+            call.reject("Permission SEND_SMS refusée par l'utilisateur");
+        }
+    }
+
+    /**
+     * Exécuter l'envoi SMS
+     */
+    private void executeSendSMS(PluginCall call, String phoneNumber, String message) {
         try {
             // SmsManager pour envoyer SMS
             SmsManager smsManager = SmsManager.getDefault();

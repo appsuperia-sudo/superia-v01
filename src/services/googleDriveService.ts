@@ -72,6 +72,13 @@ class GoogleDriveService {
   }
 
   /**
+   * Vérifier si en mode mock (token de test sans vraies credentials)
+   */
+  private isMockMode(): boolean {
+    return this.accessToken?.includes('mock_access_token') || false;
+  }
+
+  /**
    * Authentification OAuth2 Google
    * Web: Utilise Google Sign-In popup
    * Native: TODO - Utiliser plugin capacitor-google-auth
@@ -329,6 +336,24 @@ class GoogleDriveService {
 
     if (!this.isAuthenticated()) {
       throw new Error('Non authentifié');
+    }
+
+    // Si mode mock, simuler l'upload
+    if (this.isMockMode()) {
+      console.log('[GoogleDrive] ⚠️ MODE MOCK - Upload simulé (pas de vraies credentials Google)');
+      console.log('[GoogleDrive] Pour activer l\'upload réel, configurer VITE_GOOGLE_CLIENT_ID dans .env');
+
+      const mockFile: DriveFile = {
+        id: 'mock_file_' + Date.now(),
+        name: fileName,
+        mimeType: 'application/json',
+        size: jsonContent.length.toString(),
+        createdTime: new Date().toISOString(),
+        modifiedTime: new Date().toISOString(),
+      };
+
+      console.log('[GoogleDrive] ✅ Upload mock réussi:', mockFile.id);
+      return mockFile;
     }
 
     const folderId = await this.getSuperiaFolder();

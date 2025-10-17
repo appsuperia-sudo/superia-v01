@@ -42,6 +42,7 @@ class VoiceService {
 
   private feedbackCallbacks: ((feedback: VoiceFeedback) => void)[] = [];
   private commandCallbacks: ((command: VoiceCommand) => void)[] = [];
+  private transcriptCallbacks: ((transcript: string, confidence: number) => void)[] = [];
 
   /**
    * Initialise Web Speech API
@@ -143,6 +144,11 @@ class VoiceService {
     const isFinal = result.isFinal;
 
     console.log('🎤 Reconnu:', transcript, `(${(confidence * 100).toFixed(0)}%)`);
+
+    // Notifier toutes les transcriptions brutes (pour tests)
+    if (isFinal) {
+      this.notifyTranscript(transcript, confidence);
+    }
 
     // Phase 1: Détection du wake word
     if (!this.wakeWordDetected) {
@@ -350,10 +356,27 @@ Réponds UNIQUEMENT en JSON: {"type": "...", "params": {...}}`,
   }
 
   /**
+   * Abonne un listener aux transcriptions brutes (pour tests)
+   */
+  onTranscript(callback: (transcript: string, confidence: number) => void): () => void {
+    this.transcriptCallbacks.push(callback);
+    return () => {
+      this.transcriptCallbacks = this.transcriptCallbacks.filter(cb => cb !== callback);
+    };
+  }
+
+  /**
    * Notifie tous les listeners de feedback
    */
   private notifyFeedback(feedback: VoiceFeedback): void {
     this.feedbackCallbacks.forEach(cb => cb(feedback));
+  }
+
+  /**
+   * Notifie tous les listeners de transcription
+   */
+  private notifyTranscript(transcript: string, confidence: number): void {
+    this.transcriptCallbacks.forEach(cb => cb(transcript, confidence));
   }
 
   /**

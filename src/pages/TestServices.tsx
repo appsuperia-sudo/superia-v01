@@ -248,10 +248,14 @@ export default function TestServices() {
       setIsListening(false);
       toast({ title: '🛑 Transcription arrêtée' });
     } else {
-      // Abonner aux commandes
-      voiceService.onCommand((command) => {
-        console.log('[TestServices] Commande:', command);
-        setTranscript((prev) => `${prev}\n[${command.type}] ${command.raw}`);
+      // Abonner aux transcriptions brutes (pour test)
+      voiceService.onTranscript((transcript, confidence) => {
+        console.log('[TestServices] Transcription:', transcript, confidence);
+        const confPercent = (confidence * 100).toFixed(0);
+        setTranscript((prev) => {
+          const newLine = `[${confPercent}%] ${transcript}`;
+          return prev ? `${prev}\n${newLine}` : newLine;
+        });
       });
 
       voiceService.startListening();
