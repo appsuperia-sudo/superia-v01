@@ -42,11 +42,13 @@ export default function AIInsightsPanel({
         periode: 'week',
       });
 
-      setInsights(generatedInsights);
+      // Protection: s'assurer que c'est un array
+      const safeInsights = Array.isArray(generatedInsights) ? generatedInsights : [];
+      setInsights(safeInsights);
       setLastUpdate(new Date());
-      console.log('✅ Insights IA chargés:', generatedInsights.length);
+      console.log('✅ Insights IA chargés:', safeInsights.length);
 
-      if (generatedInsights.length === 0) {
+      if (safeInsights.length === 0) {
         toast({
           title: '🤖 Analyse IA terminée',
           description: 'Aucune anomalie détectée. Tout va bien !',
@@ -245,7 +247,7 @@ export default function AIInsightsPanel({
         )}
 
         {/* Résumé statistiques */}
-        {insights.length > 0 && (
+        {Array.isArray(insights) && insights.length > 0 && (
           <div className="pt-4 border-t border-slate-600">
             <div className="grid grid-cols-3 gap-3 text-center">
               <div className="p-3 bg-slate-700/30 rounded-lg">
