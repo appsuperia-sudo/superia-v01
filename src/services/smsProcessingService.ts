@@ -220,12 +220,19 @@ class SMSProcessingService {
 
       console.log('✅ Action:', action.actionTaken);
 
+      // 5. Marquer SMS comme traité en BDD
+      await this.markSMSAsProcessed(sms.id, action.actionTaken);
+
       return action;
 
     } catch (error: any) {
       console.error('❌ Erreur traitement SMS:', error);
       action.actionTaken = `Erreur: ${error.message}`;
       action.success = false;
+
+      // Marquer comme traité même en cas d'erreur
+      await this.markSMSAsProcessed(sms.id, action.actionTaken);
+
       return action;
     }
   }
@@ -737,6 +744,29 @@ Si info complète (date + heure), mettre confidence: haute.
         }
       ]
     };
+  }
+
+  /**
+   * Marquer un SMS comme traité dans sms_history
+   */
+  private async markSMSAsProcessed(smsId: string, processedInfo: string): Promise<void> {
+    try {
+      const { error } = await supabase
+        .from('sms_history')
+        .update({
+          processed: true,
+          processed_info: processedInfo
+        })
+        .eq('id', smsId);
+
+      if (error) {
+        console.error('❌ Erreur màj SMS processed:', error);
+      } else {
+        console.log(`✅ SMS ${smsId} marqué comme traité`);
+      }
+    } catch (error) {
+      console.error('❌ Erreur markSMSAsProcessed:', error);
+    }
   }
 }
 

@@ -6,7 +6,7 @@
  */
 
 import { Link, useLocation } from "react-router-dom";
-import { Home, Users, FileText, MessageSquare, Package, Calendar, Settings, BarChart3, Globe, LogOut, Mic, Brain, X, FlaskConical } from "lucide-react";
+import { Home, Users, FileText, MessageSquare, Package, Calendar, Settings, BarChart3, Globe, LogOut, Mic, Brain, X, FlaskConical, Bug } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -30,6 +30,7 @@ const navItems = [
   { icon: Globe, label: "Annonces", path: "/annonces", color: "text-orange-400", emoji: "🌐", description: "Marketplace" },
   { icon: BarChart3, label: "Statistiques", path: "/statistiques", color: "text-indigo-400", emoji: "📊", description: "Analytics" },
   { icon: FlaskConical, label: "Test Services", path: "/test-services", color: "text-red-400", emoji: "🧪", description: "Test Services Externes" },
+  { icon: Bug, label: "Test & Debug", path: "/test-debug", color: "text-orange-400", emoji: "🐛", description: "Zone de test développeur" },
   { icon: Settings, label: "Paramètres", path: "/settings", color: "text-gray-400", emoji: "⚙️", description: "Configuration" },
 ];
 
@@ -62,7 +63,7 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
               </div>
               <div>
                 <SheetTitle className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                  SUPERIA V1.1.16
+                  SUPERIA V1.1.18
                 </SheetTitle>
                 <SheetDescription className="text-xs text-slate-400">
                   🤖 AI-Powered • COM2000 Stellantis
@@ -161,7 +162,7 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
         {/* Footer */}
         <div className="px-6 py-4 bg-slate-800/50 border-t border-slate-700">
           <p className="text-xs text-slate-500 text-center">
-            SUPERIA V1.1.16 • COM2000 Stellantis
+            SUPERIA V1.1.18 • COM2000 Stellantis
           </p>
           <p className="text-xs text-slate-600 text-center mt-1">
             🤖 AI-Powered • React + Supabase
