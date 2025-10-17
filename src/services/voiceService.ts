@@ -21,6 +21,7 @@ class VoiceService {
   private synthesis: SpeechSynthesis | null = null;
   private isInitialized = false;
   private isListening = false;
+  private shouldContinueListening = false; // Pour relancer auto après pause
   private wakeWordDetected = false;
   private commandTimeout: NodeJS.Timeout | null = null;
 
@@ -78,7 +79,18 @@ class VoiceService {
       console.log('🎤 Écoute terminée');
       this.isListening = false;
       this.wakeWordDetected = false;
-      this.notifyFeedback({ type: 'idle' });
+
+      // Si mode continu activé, relancer automatiquement après pause
+      if (this.shouldContinueListening) {
+        console.log('🔄 Relance automatique écoute...');
+        setTimeout(() => {
+          if (this.shouldContinueListening) {
+            this.recognition?.start();
+          }
+        }, 100);
+      } else {
+        this.notifyFeedback({ type: 'idle' });
+      }
     };
 
     this.recognition.onerror = (event) => {
@@ -112,10 +124,12 @@ class VoiceService {
     }
 
     try {
+      this.shouldContinueListening = true; // Activer relance auto
       this.recognition?.start();
-      console.log('🎤 Écoute activée - Dites "Hey Superia"');
+      console.log('🎤 Écoute activée - Mode continu avec relance auto');
     } catch (error) {
       console.error('❌ Erreur démarrage écoute:', error);
+      this.shouldContinueListening = false;
     }
   }
 
@@ -123,6 +137,7 @@ class VoiceService {
    * Arrête l'écoute
    */
   stopListening(): void {
+    this.shouldContinueListening = false; // Désactiver relance auto
     if (this.recognition && this.isListening) {
       this.recognition.stop();
       this.wakeWordDetected = false;

@@ -364,7 +364,9 @@ export default function TestServices() {
           {transcript && (
             <div className="mt-4 p-4 bg-slate-200 dark:bg-slate-800 rounded border border-slate-300 dark:border-slate-600">
               <p className="text-sm font-semibold mb-2 text-slate-900 dark:text-slate-100">Transcription:</p>
-              <pre className="text-xs whitespace-pre-wrap text-slate-900 dark:text-slate-100 font-mono">{transcript}</pre>
+              <div className="text-sm text-slate-900 dark:text-slate-100 whitespace-pre-line break-words">
+                {transcript}
+              </div>
             </div>
           )}
         </CardContent>
