@@ -75,6 +75,12 @@ export default function Settings() {
     };
   });
 
+  // Auto-save profil quand modifié
+  useEffect(() => {
+    localStorage.setItem('superia_profile', JSON.stringify(profile));
+    console.log('💾 Auto-save profil:', profile);
+  }, [profile]);
+
   // Notifications
   const [notifications, setNotifications] = useState(() => {
     const saved = localStorage.getItem('superia_notifications');

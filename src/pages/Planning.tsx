@@ -4,9 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/ui/stat-card";
+import { useToast } from "@/hooks/use-toast";
 
 const Planning = () => {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const { toast } = useToast();
 
   // Données de démonstration
   const appointmentsToday = [
@@ -79,7 +81,16 @@ const Planning = () => {
             Gestion des rendez-vous et planification
           </p>
         </div>
-        <Button className="glow-primary">
+        <Button
+          className="glow-primary"
+          onClick={() => {
+            console.log('📅 Nouveau RDV - Feature à venir');
+            toast({
+              title: "📅 Nouveau rendez-vous",
+              description: "Fonctionnalité en cours de développement. Bientôt disponible !",
+            });
+          }}
+        >
           <Plus className="h-4 w-4 mr-2" />
           Nouveau RDV
         </Button>

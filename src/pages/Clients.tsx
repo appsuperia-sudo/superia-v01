@@ -283,36 +283,39 @@ const Clients = memo(() => {
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => setShowAIInsights(!showAIInsights)}
             variant="outline"
-            className={`border-slate-600 text-slate-300 hover:bg-slate-700 ${showAIInsights ? 'bg-purple-600/20 border-purple-500' : ''}`}
+            className={`hidden md:flex border-slate-600 text-slate-300 hover:bg-slate-700 ${showAIInsights ? 'bg-purple-600/20 border-purple-500' : ''}`}
           >
-            🤖 AI Insights
+            🤖 AI
           </Button>
           <Button
             onClick={handleOpenImportModal}
             variant="outline"
+            size="sm"
             className="border-slate-600 text-slate-300 hover:bg-slate-700"
           >
-            <Smartphone size={18} className="mr-2" />
-            Import Contacts
+            <Smartphone size={16} className="md:mr-2" />
+            <span className="hidden md:inline">Import</span>
           </Button>
           <Button
             onClick={handleExportCSV}
             variant="outline"
-            className="border-slate-600 text-slate-300 hover:bg-slate-700"
+            size="sm"
+            className="hidden sm:flex border-slate-600 text-slate-300 hover:bg-slate-700"
           >
-            <Download size={18} className="mr-2" />
-            Export CSV
+            <Download size={16} className="md:mr-2" />
+            <span className="hidden md:inline">Export</span>
           </Button>
           <Button
             onClick={handleCreateClient}
+            size="sm"
             className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg"
           >
-            <Plus size={18} className="mr-2" />
-            Nouveau client
+            <Plus size={16} className="md:mr-2" />
+            <span className="hidden sm:inline">Nouveau</span>
           </Button>
         </div>
       </div>

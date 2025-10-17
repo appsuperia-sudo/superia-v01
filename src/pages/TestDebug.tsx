@@ -44,6 +44,7 @@ export default function TestDebug() {
   const [renameDialogOpen, setRenameDialogOpen] = useState(false);
   const [contactToRename, setContactToRename] = useState<{ phoneNumber: string; currentName: string } | null>(null);
   const [newContactName, setNewContactName] = useState("");
+  const [dbError, setDbError] = useState(false);
 
   useEffect(() => {
     loadRecentCalls();
@@ -59,11 +60,16 @@ export default function TestDebug() {
         .order('timestamp', { ascending: false })
         .limit(10);
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Table call_history manquante:', error);
+        setDbError(true);
+        return;
+      }
 
       setRecentCalls(data || []);
     } catch (error) {
       console.error('Erreur chargement appels:', error);
+      setDbError(true);
     }
   };
 
@@ -76,11 +82,16 @@ export default function TestDebug() {
         .order('created_at', { ascending: false })
         .limit(10);
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Table sms_history manquante:', error);
+        setDbError(true);
+        return;
+      }
 
       setRecentSMS(data || []);
     } catch (error) {
       console.error('Erreur chargement SMS:', error);
+      setDbError(true);
     }
   };
 
@@ -350,6 +361,40 @@ export default function TestDebug() {
       setLoading(false);
     }
   };
+
+  // Afficher erreur BDD si tables manquantes
+  if (dbError) {
+    return (
+      <div className="container mx-auto p-6">
+        <Card className="bg-orange-900/10 border-orange-500/50">
+          <CardHeader>
+            <CardTitle className="text-orange-400 flex items-center gap-2">
+              ⚠️ Tables de base de données manquantes
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-slate-300">
+              La page Test & Debug nécessite les tables suivantes dans Supabase :
+            </p>
+            <ul className="list-disc list-inside text-slate-400 space-y-2">
+              <li><code className="bg-slate-800 px-2 py-1 rounded">call_history</code> - Historique appels téléphoniques</li>
+              <li><code className="bg-slate-800 px-2 py-1 rounded">sms_history</code> - Historique SMS reçus/envoyés</li>
+            </ul>
+            <p className="text-sm text-slate-500 mt-4">
+              💡 Ces tables seront créées dans une prochaine migration. Cette page est en cours de développement.
+            </p>
+            <Button
+              onClick={() => window.history.back()}
+              variant="outline"
+              className="border-orange-500 text-orange-400 hover:bg-orange-500/10"
+            >
+              ← Retour
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto p-6 space-y-6">
