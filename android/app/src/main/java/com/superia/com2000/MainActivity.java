@@ -8,7 +8,9 @@ public class MainActivity extends BridgeActivity {
 
   @Override
   public void onCreate(Bundle savedInstanceState) {
-    // Enregistrer plugins
+    super.onCreate(savedInstanceState);
+
+    // Enregistrer plugins (APRÈS super.onCreate pour Capacitor 7)
     registerPlugin(CallManagerPlugin.class);
     registerPlugin(SMSReceiverPlugin.class);
     registerPlugin(SMSSenderPlugin.class);
@@ -22,8 +24,6 @@ public class MainActivity extends BridgeActivity {
     // Plugins IA (Android 15)
     registerPlugin(VoiceRecorderPlugin.class);
     registerPlugin(SpeechRecognitionPlugin.class);
-
-    super.onCreate(savedInstanceState);
 
     // Démarrer service foreground pour app toujours active
     // DÉSACTIVÉ : Causait crash au démarrage sur Android 13+
