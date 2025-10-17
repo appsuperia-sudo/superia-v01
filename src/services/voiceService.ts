@@ -82,12 +82,19 @@ class VoiceService {
 
       // Si mode continu activé, relancer automatiquement après pause
       if (this.shouldContinueListening) {
-        console.log('🔄 Relance automatique écoute...');
+        console.log('🔄 Relance automatique écoute dans 1s...');
         setTimeout(() => {
-          if (this.shouldContinueListening) {
-            this.recognition?.start();
+          if (this.shouldContinueListening && !this.isListening) {
+            try {
+              this.recognition?.start();
+            } catch (error) {
+              console.error('❌ Erreur relance:', error);
+              // Si erreur, arrêter mode continu
+              this.shouldContinueListening = false;
+              this.notifyFeedback({ type: 'idle' });
+            }
           }
-        }, 100);
+        }, 1000); // 1 seconde pour éviter bips répétés
       } else {
         this.notifyFeedback({ type: 'idle' });
       }
