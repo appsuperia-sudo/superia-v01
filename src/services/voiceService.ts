@@ -79,25 +79,8 @@ class VoiceService {
       console.log('🎤 Écoute terminée');
       this.isListening = false;
       this.wakeWordDetected = false;
-
-      // Si mode continu activé, relancer automatiquement après pause
-      if (this.shouldContinueListening) {
-        console.log('🔄 Relance automatique écoute dans 1s...');
-        setTimeout(() => {
-          if (this.shouldContinueListening && !this.isListening) {
-            try {
-              this.recognition?.start();
-            } catch (error) {
-              console.error('❌ Erreur relance:', error);
-              // Si erreur, arrêter mode continu
-              this.shouldContinueListening = false;
-              this.notifyFeedback({ type: 'idle' });
-            }
-          }
-        }, 1000); // 1 seconde pour éviter bips répétés
-      } else {
-        this.notifyFeedback({ type: 'idle' });
-      }
+      this.shouldContinueListening = false; // Désactiver mode continu
+      this.notifyFeedback({ type: 'idle' });
     };
 
     this.recognition.onerror = (event) => {
