@@ -38,13 +38,15 @@ export default function Stock() {
 
   // Extraire catégories uniques
   const categories = useMemo(() => {
-    const cats = new Set(stockItems.map(item => item.categorie).filter(Boolean));
+    const safeItems = Array.isArray(stockItems) ? stockItems : [];
+    const cats = new Set(safeItems.map(item => item.categorie).filter(Boolean));
     return Array.from(cats).sort();
   }, [stockItems]);
 
   // Filtrage et tri côté client
   const filteredStock = useMemo(() => {
-    let filtered = stockItems;
+    // Protection: stockItems doit être un array
+    let filtered = Array.isArray(stockItems) ? stockItems : [];
 
     // Filtre recherche texte
     if (searchTerm) {

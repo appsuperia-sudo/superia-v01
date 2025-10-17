@@ -32,10 +32,13 @@ export default function Factures() {
 
   // Filtrage
   const filteredFactures = useMemo(() => {
-    if (!searchTerm) return factures;
+    // Protection: factures doit être un array
+    const safeFactures = Array.isArray(factures) ? factures : [];
+
+    if (!searchTerm) return safeFactures;
 
     const term = searchTerm.toLowerCase();
-    return factures.filter((facture: any) => {
+    return safeFactures.filter((facture: any) => {
       const clientName = facture.client ? `${facture.client.nom} ${facture.client.prenom}` : '';
       return (
         facture.numero_facture.toLowerCase().includes(term) ||

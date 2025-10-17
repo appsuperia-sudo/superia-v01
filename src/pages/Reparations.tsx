@@ -28,7 +28,8 @@ export default function Reparations() {
 
   // Filtrage
   const filteredInterventions = useMemo(() => {
-    let filtered = interventions;
+    // Protection: interventions doit être un array
+    let filtered = Array.isArray(interventions) ? interventions : [];
 
     if (selectedStatut !== "all") {
       filtered = filtered.filter((i: any) => i.statut === selectedStatut);

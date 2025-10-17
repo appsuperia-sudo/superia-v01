@@ -331,7 +331,7 @@ const Clients = memo(() => {
               <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
                 <p className="text-slate-400 text-sm mb-2">📊 Clients à risque</p>
                 <p className="text-3xl font-bold text-red-400">
-                  {allClientsData.filter(c => {
+                  {(Array.isArray(allClientsData) ? allClientsData : []).filter(c => {
                     const daysSinceLast = c.derniere_intervention
                       ? Math.floor((Date.now() - new Date(c.derniere_intervention).getTime()) / (1000 * 60 * 60 * 24))
                       : 999;
@@ -343,23 +343,23 @@ const Clients = memo(() => {
               <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
                 <p className="text-slate-400 text-sm mb-2">⭐ Clients VIP actifs</p>
                 <p className="text-3xl font-bold text-yellow-400">
-                  {allClientsData.filter(c => c.statut === 'vip').length}
+                  {(Array.isArray(allClientsData) ? allClientsData : []).filter(c => c.statut === 'vip').length}
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  {((allClientsData.filter(c => c.statut === 'vip').length / allClientsData.length) * 100).toFixed(1)}% du total
+                  {(Array.isArray(allClientsData) && allClientsData.length > 0) ? (((allClientsData.filter(c => c.statut === 'vip').length / allClientsData.length) * 100).toFixed(1)) : '0'}% du total
                 </p>
               </div>
               <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
                 <p className="text-slate-400 text-sm mb-2">💰 CA moyen/client</p>
                 <p className="text-3xl font-bold text-green-400">
-                  {(allClientsData.reduce((sum, c) => sum + (c.ca_total || 0), 0) / allClientsData.length).toFixed(0)}€
+                  {(Array.isArray(allClientsData) && allClientsData.length > 0) ? (allClientsData.reduce((sum, c) => sum + (c.ca_total || 0), 0) / allClientsData.length).toFixed(0) : '0'}€
                 </p>
-                <p className="text-xs text-slate-500 mt-1">Sur {allClientsData.length} clients</p>
+                <p className="text-xs text-slate-500 mt-1">Sur {(Array.isArray(allClientsData) ? allClientsData : []).length} clients</p>
               </div>
               <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
                 <p className="text-slate-400 text-sm mb-2">🎯 Top performers</p>
                 <p className="text-3xl font-bold text-blue-400">
-                  {allClientsData.filter(c => (c.ca_total || 0) > 500).length}
+                  {(Array.isArray(allClientsData) ? allClientsData : []).filter(c => (c.ca_total || 0) > 500).length}
                 </p>
                 <p className="text-xs text-slate-500 mt-1">CA &gt; 500€</p>
               </div>
@@ -367,17 +367,17 @@ const Clients = memo(() => {
             <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
               <p className="text-sm font-semibold text-white mb-2">💡 Recommandations IA</p>
               <ul className="text-sm text-slate-300 space-y-1">
-                <li>• {allClientsData.filter(c => {
+                <li>• {(Array.isArray(allClientsData) ? allClientsData : []).filter(c => {
                   const daysSinceLast = c.derniere_intervention
                     ? Math.floor((Date.now() - new Date(c.derniere_intervention).getTime()) / (1000 * 60 * 60 * 24))
                     : 999;
                   return daysSinceLast > 90;
                 }).length} clients à contacter pour réengagement</li>
                 <li>• Potentiel de conversion "commun" vers "intéressant": {
-                  allClientsData.filter(c => c.statut === 'commun' && (c.ca_total || 0) > 200).length
+                  (Array.isArray(allClientsData) ? allClientsData : []).filter(c => c.statut === 'commun' && (c.ca_total || 0) > 200).length
                 } clients</li>
                 <li>• Opportunité VIP: {
-                  allClientsData.filter(c => c.statut === 'intéressant' && (c.ca_total || 0) > 500).length
+                  (Array.isArray(allClientsData) ? allClientsData : []).filter(c => c.statut === 'intéressant' && (c.ca_total || 0) > 500).length
                 } clients "intéressants" avec CA &gt; 500€</li>
               </ul>
             </div>
