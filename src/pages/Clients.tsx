@@ -1,10 +1,12 @@
 import { useState, useMemo, useCallback, memo } from "react";
-import { Plus, Search, Phone, Mail, Car, Calendar, Star, Crown, User, Users, Filter, MapPin, Loader2, ChevronLeft, ChevronRight, Download, Smartphone } from "lucide-react";
+import { Plus, Search, Phone, Mail, Car, Calendar, Star, Crown, User, Users, Filter, MapPin, Loader2, ChevronLeft, ChevronRight, Download, Smartphone, UserX } from "lucide-react";
 import { useDebounce } from "@/hooks/useDebounce";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { ClientStatut } from "@/types/superia";
 import { ClientDetailModal } from "@/components/ClientDetailModal";
 import { ClientFormModal } from "@/components/ClientFormModal";
@@ -31,6 +33,10 @@ const Clients = memo(() => {
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [showAIInsights, setShowAIInsights] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [hideWithoutInterventions, setHideWithoutInterventions] = useState(() => {
+    const saved = localStorage.getItem('superia_hide_personal_contacts');
+    return saved === 'true';
+  });
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const { toast } = useToast();
   const { syncContactsWithClients } = useNativeIntegration();
@@ -55,7 +61,7 @@ const Clients = memo(() => {
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
   // Adapter format Supabase vers format UI existant
-  const clients = useMemo(() => {
+  const allClients = useMemo(() => {
     if (!supabaseClients) return [];
 
     return supabaseClients.map((c: SupabaseClient) => ({
@@ -82,6 +88,15 @@ const Clients = memo(() => {
       nombre_interventions: c.nombre_interventions
     }));
   }, [supabaseClients]);
+
+  // Filtrer clients sans intervention si activé
+  const clients = useMemo(() => {
+    if (!hideWithoutInterventions) return allClients;
+
+    const filtered = allClients.filter(c => (c.nombre_interventions || 0) > 0);
+    console.log(`🔍 Filtre contacts perso: ${allClients.length} → ${filtered.length} clients`);
+    return filtered;
+  }, [allClients, hideWithoutInterventions]);
 
   // Reset page quand on change filtres
   const handleSearchChange = useCallback((value: string) => {
@@ -447,6 +462,35 @@ const Clients = memo(() => {
             <User size={14} className="mr-1" />
             Communs {selectedStatut === "commun" && `(${totalCount})`}
           </Button>
+        </div>
+
+        {/* Toggle masquer contacts perso */}
+        <div className="flex items-center gap-3 p-3 bg-slate-800/50 rounded-lg border border-slate-600">
+          <UserX size={16} className="text-slate-400" />
+          <div className="flex-1">
+            <Label htmlFor="hide-personal" className="text-sm text-slate-300 cursor-pointer">
+              Masquer contacts sans intervention
+            </Label>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Cache les contacts perso (0 intervention)
+            </p>
+          </div>
+          <Switch
+            id="hide-personal"
+            checked={hideWithoutInterventions}
+            onCheckedChange={(checked) => {
+              console.log('🔄 Toggle masquer contacts perso:', checked);
+              setHideWithoutInterventions(checked);
+              localStorage.setItem('superia_hide_personal_contacts', checked.toString());
+              toast({
+                title: checked ? "✅ Contacts perso masqués" : "👁️ Tous les contacts affichés",
+                description: checked
+                  ? "Seuls les clients avec interventions sont affichés"
+                  : "Tous les contacts sont maintenant visibles",
+              });
+            }}
+            className="data-[state=checked]:bg-green-600"
+          />
         </div>
       </div>
 

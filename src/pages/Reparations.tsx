@@ -131,15 +131,15 @@ export default function Reparations() {
         </div>
 
         {/* Filtres statuts */}
-        <div className="flex gap-2 overflow-x-auto pb-2">
+        <div className="flex gap-2 overflow-x-auto pb-2 -mx-2 px-2">
           <Button
             variant={selectedStatut === "all" ? "default" : "outline"}
             size="sm"
             onClick={() => setSelectedStatut("all")}
-            className={selectedStatut === "all"
+            className={`flex-shrink-0 ${selectedStatut === "all"
               ? "bg-slate-600 text-white"
               : "bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600"
-            }
+            }`}
           >
             Tous ({interventions.length})
           </Button>
@@ -149,7 +149,7 @@ export default function Reparations() {
               variant={selectedStatut === statut ? "default" : "outline"}
               size="sm"
               onClick={() => setSelectedStatut(statut)}
-              className="bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600 text-xs whitespace-nowrap"
+              className="bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600 text-xs whitespace-nowrap flex-shrink-0"
             >
               {getStatusBadge(statut).props.children}
             </Button>

@@ -31,6 +31,10 @@ class ChurnPredictionService {
     enable_ai_insights: false, // ⚠️ DÉSACTIVÉ PAR DÉFAUT (coût API élevé)
   };
 
+  // Date limite pour exclure anciens clients (avant cette date = exclus)
+  // Exclut les 993 clients historiques de la migration initiale
+  private readonly LEGACY_CUTOFF_DATE = '2024-01-01T00:00:00.000Z';
+
   /**
    * Prédit le risque de churn pour un client
    */
@@ -103,10 +107,11 @@ class ChurnPredictionService {
   async predictAllClients(includeAI: boolean = false): Promise<ChurnPrediction[]> {
     console.log('🤖 Analyse churn globale...');
 
-    // Récupérer tous les clients
+    // Récupérer clients (EXCLUANT les 993 clients legacy avant 2024-01-01)
     const { data: clients, error } = await supabase
       .from('clients')
       .select('*')
+      .gte('created_at', this.LEGACY_CUTOFF_DATE) // ⚡ FILTRE: Uniquement clients >= 2024-01-01
       .order('ca_total', { ascending: false });
 
     if (error) {
@@ -118,7 +123,8 @@ class ChurnPredictionService {
       return [];
     }
 
-    console.log(`📊 ${clients.length} clients à analyser`);
+    const totalClients = clients.length;
+    console.log(`📊 ${totalClients} clients récents à analyser (exclus legacy < ${this.LEGACY_CUTOFF_DATE})`);
 
     // Sauvegarder config AI
     const originalAIConfig = this.config.enable_ai_insights;

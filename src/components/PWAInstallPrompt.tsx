@@ -20,7 +20,7 @@ export default function PWAInstallPrompt() {
   };
 
   return (
-    <Card className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-50 p-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-none shadow-2xl">
+    <Card className="fixed bottom-20 md:bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-50 p-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-none shadow-2xl">
       <div className="flex items-start gap-3">
         <Download className="h-6 w-6 flex-shrink-0 mt-0.5" />
         <div className="flex-1">

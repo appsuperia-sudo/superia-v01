@@ -183,16 +183,18 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="profil" className="space-y-6">
-        <TabsList className="bg-slate-800 border border-slate-600 grid grid-cols-2 md:grid-cols-8">
-          <TabsTrigger value="profil">👤 Profil</TabsTrigger>
-          <TabsTrigger value="notifications">🔔 Alertes</TabsTrigger>
-          <TabsTrigger value="facturation">💰 Facturation</TabsTrigger>
-          <TabsTrigger value="api">💸 API Budget</TabsTrigger>
-          <TabsTrigger value="permissions">🔐 Permissions</TabsTrigger>
-          <TabsTrigger value="apparence">🎨 Apparence</TabsTrigger>
-          <TabsTrigger value="donnees">📊 Données</TabsTrigger>
-          <TabsTrigger value="avance">⚙️ Avancé</TabsTrigger>
-        </TabsList>
+        <div className="overflow-x-auto pb-2 -mx-4 px-4">
+          <TabsList className="bg-slate-800 border border-slate-600 inline-flex w-auto min-w-full gap-1">
+            <TabsTrigger value="profil" className="whitespace-nowrap">👤 Profil</TabsTrigger>
+            <TabsTrigger value="notifications" className="whitespace-nowrap">🔔 Alertes</TabsTrigger>
+            <TabsTrigger value="facturation" className="whitespace-nowrap">💰 Facturation</TabsTrigger>
+            <TabsTrigger value="api" className="whitespace-nowrap">💸 API Budget</TabsTrigger>
+            <TabsTrigger value="permissions" className="whitespace-nowrap">🔐 Permissions</TabsTrigger>
+            <TabsTrigger value="apparence" className="whitespace-nowrap">🎨 Apparence</TabsTrigger>
+            <TabsTrigger value="donnees" className="whitespace-nowrap">📊 Données</TabsTrigger>
+            <TabsTrigger value="avance" className="whitespace-nowrap">⚙️ Avancé</TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* TAB PROFIL */}
         <TabsContent value="profil" className="space-y-4">
