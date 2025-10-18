@@ -15,4 +15,27 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    // Optimisations de build
+    target: 'es2015',
+    minify: 'esbuild',
+    cssCodeSplit: true,
+    sourcemap: false,
+
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // Split vendor chunks pour meilleur caching
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'ui-vendor': ['@radix-ui/react-dialog', '@radix-ui/react-select', '@radix-ui/react-tabs'],
+          'query-vendor': ['@tanstack/react-query'],
+          'chart-vendor': ['recharts'],
+          'pdf-vendor': ['jspdf', 'html2canvas'],
+        },
+      },
+    },
+
+    // Chunk size warnings
+    chunkSizeWarningLimit: 600,
+  },
 }));
