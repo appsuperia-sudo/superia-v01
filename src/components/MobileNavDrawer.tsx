@@ -60,14 +60,9 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
               <div className="h-12 w-12 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center">
                 <span className="text-white font-bold text-xl">⚡</span>
               </div>
-              <div>
-                <SheetTitle className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                  SUPERIA V1.1.29
-                </SheetTitle>
-                <SheetDescription className="text-xs text-slate-400">
-                  🤖 AI-Powered • COM2000 Stellantis
-                </SheetDescription>
-              </div>
+              <SheetTitle className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                SUPERIA
+              </SheetTitle>
             </div>
             <Button
               onClick={() => onOpenChange(false)}
@@ -79,21 +74,6 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
             </Button>
           </div>
         </SheetHeader>
-
-        {/* User info */}
-        <div className="px-6 py-4 bg-slate-800/50">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 flex items-center justify-center">
-              <span className="text-white font-bold text-sm">
-                {user?.email?.charAt(0).toUpperCase()}
-              </span>
-            </div>
-            <div className="flex-1">
-              <p className="text-xs text-slate-400">Connecté en tant que</p>
-              <p className="text-sm text-slate-200 font-medium truncate">{user?.email}</p>
-            </div>
-          </div>
-        </div>
 
         <Separator className="bg-slate-700" />
 
@@ -156,16 +136,6 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
             <LogOut className="h-4 w-4 mr-2" />
             Se déconnecter
           </Button>
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 bg-slate-800/50 border-t border-slate-700">
-          <p className="text-xs text-slate-500 text-center">
-            SUPERIA V1.1.29 • COM2000 Stellantis
-          </p>
-          <p className="text-xs text-slate-600 text-center mt-1">
-            🤖 AI-Powered • React + Supabase
-          </p>
         </div>
       </SheetContent>
     </Sheet>

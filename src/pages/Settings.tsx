@@ -35,11 +35,13 @@ import {
   DollarSign
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import ApiMonitoringDashboard from "@/components/ApiMonitoringDashboard";
 import { PermissionsManager } from "@/components/PermissionsManager";
 
 export default function Settings() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('superia_theme');
     return saved || "dark";
@@ -209,6 +211,24 @@ export default function Settings() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Compte connecté */}
+              <div className="p-4 bg-slate-900/50 border border-slate-600 rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className="h-12 w-12 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 flex items-center justify-center">
+                    <span className="text-white font-bold text-lg">
+                      {user?.email?.charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-xs text-slate-400">Compte connecté</p>
+                    <p className="text-sm text-slate-200 font-medium">{user?.email}</p>
+                  </div>
+                  <Badge variant="outline" className="border-green-500/30 text-green-400">
+                    Actif
+                  </Badge>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-slate-300">Nom</Label>
