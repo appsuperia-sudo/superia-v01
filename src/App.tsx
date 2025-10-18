@@ -21,6 +21,7 @@ import { SmartSMSPopup } from "./components/SmartSMSPopup";
 import CallManager from "./plugins/CallManager";
 import SMSReceiver from "./plugins/SMSReceiver";
 import { AICallWorkflowManager } from "./components/ai/AICallWorkflowManager";
+import { SimpleCallWorkflowManager } from "./components/call/SimpleCallWorkflowManager";
 import { networkStatusService } from "./services/networkStatusService";
 import { WifiOff } from "lucide-react";
 
@@ -252,6 +253,9 @@ const App = () => {
 
                       {/* AI Call Workflow Manager - Nouveau système IA */}
                       <AICallWorkflowManager />
+
+                      {/* Simple Call Workflow Manager - Workflow appel simple qui marche */}
+                      <SimpleCallWorkflowManager />
                     </Suspense>
                   </BrowserRouter>
                 )}
