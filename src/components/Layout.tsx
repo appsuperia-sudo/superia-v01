@@ -1,5 +1,5 @@
 import { Outlet, useLocation, Link } from "react-router-dom";
-import { Home, Users, FileText, MessageSquare, Package, Calendar, Settings, BarChart3, Globe, LogOut, Search, Mic, Brain, Menu } from "lucide-react";
+import { Home, Users, FileText, MessageSquare, Package, Calendar, Settings, BarChart3, Globe, LogOut, Search, Mic, Brain, Menu, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { memo, useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,6 +10,7 @@ import { MobileNavDrawer } from "@/components/MobileNavDrawer";
 const navItems = [
   { icon: Home, label: "🏠 Accueil", path: "/", color: "text-blue-400" },
   { icon: Users, label: "👥 Clients", path: "/clients", color: "text-green-400" },
+  { icon: Wrench, label: "🔧 Réparations", path: "/reparations", color: "text-orange-400" },
   { icon: FileText, label: "💰 Factures", path: "/factures", color: "text-yellow-400" },
   { icon: Package, label: "📦 Stock", path: "/stock", color: "text-purple-400" },
   { icon: Calendar, label: "📅 Planning", path: "/planning", color: "text-pink-400" },
@@ -73,7 +74,7 @@ const Layout = memo(() => {
               </div>
               <div className="hidden sm:block">
                 <h1 className="text-lg md:text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                  SUPERIA V1.1.29
+                  SUPERIA V1.1.31
                 </h1>
                 <p className="text-xs text-slate-400">
                   🤖 AI-Powered

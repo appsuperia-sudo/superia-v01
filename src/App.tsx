@@ -28,6 +28,7 @@ import { WifiOff } from "lucide-react";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Clients = lazy(() => import("./pages/Clients"));
 const Factures = lazy(() => import("./pages/Factures"));
+const Reparations = lazy(() => import("./pages/Reparations"));
 const Stock = lazy(() => import("./pages/Stock"));
 const Planning = lazy(() => import("./pages/Planning"));
 const SMS = lazy(() => import("./pages/SMS"));
@@ -216,6 +217,7 @@ const App = () => {
                           <Route index element={<Dashboard />} />
                           <Route path="clients" element={<Clients />} />
                           <Route path="factures" element={<Factures />} />
+                          <Route path="reparations" element={<Reparations />} />
                           <Route path="stock" element={<Stock />} />
                           <Route path="planning" element={<Planning />} />
                           <Route path="sms" element={<SMS />} />
