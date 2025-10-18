@@ -38,8 +38,7 @@ const Statistiques = lazy(() => import("./pages/Statistiques"));
 const VoiceAssistant = lazy(() => import("./pages/VoiceAssistant"));
 const ChurnPrevention = lazy(() => import("./pages/ChurnPrevention"));
 const ScanPiece = lazy(() => import("./pages/ScanPiece"));
-const TestServices = lazy(() => import("./pages/TestServices"));
-const TestDebug = lazy(() => import("./pages/TestDebug"));
+const UnifiedTestPage = lazy(() => import("./pages/UnifiedTestPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./pages/Login"));
 
@@ -226,8 +225,7 @@ const App = () => {
                           <Route path="voice-assistant" element={<VoiceAssistant />} />
                           <Route path="churn-prevention" element={<ChurnPrevention />} />
                           <Route path="scan-piece" element={<ScanPiece />} />
-                          <Route path="test-services" element={<TestServices />} />
-                          <Route path="test-debug" element={<TestDebug />} />
+                          <Route path="unified-test-page" element={<UnifiedTestPage />} />
                           <Route path="settings" element={<Settings />} />
                         </Route>
 

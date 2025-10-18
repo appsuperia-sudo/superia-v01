@@ -29,8 +29,7 @@ const navItems = [
   { icon: Brain, label: "ML Anti-Churn", path: "/churn-prevention", color: "text-pink-400", emoji: "🤖", description: "Prédictions IA" },
   { icon: Globe, label: "Annonces", path: "/annonces", color: "text-orange-400", emoji: "🌐", description: "Marketplace" },
   { icon: BarChart3, label: "Statistiques", path: "/statistiques", color: "text-indigo-400", emoji: "📊", description: "Analytics" },
-  { icon: FlaskConical, label: "Test Services", path: "/test-services", color: "text-red-400", emoji: "🧪", description: "Test Services Externes" },
-  { icon: Bug, label: "Test & Debug", path: "/test-debug", color: "text-orange-400", emoji: "🐛", description: "Zone de test développeur" },
+  { icon: FlaskConical, label: "Tests & Debug", path: "/unified-test-page", color: "text-purple-400", emoji: "🧪", description: "Tests Services & Debug" },
   { icon: Settings, label: "Paramètres", path: "/settings", color: "text-gray-400", emoji: "⚙️", description: "Configuration" },
 ];
 
