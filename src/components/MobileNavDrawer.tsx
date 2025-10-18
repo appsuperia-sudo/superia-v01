@@ -6,10 +6,11 @@
  */
 
 import { Link, useLocation } from "react-router-dom";
-import { Home, Users, FileText, MessageSquare, Package, Calendar, Settings, BarChart3, Globe, Mic, Brain, X, FlaskConical } from "lucide-react";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 
 interface MobileNavDrawerProps {
   open: boolean;
@@ -17,18 +18,18 @@ interface MobileNavDrawerProps {
 }
 
 const navItems = [
-  { icon: Home, label: "Accueil", path: "/", color: "text-blue-400", emoji: "🏠", description: "Tableau de bord" },
-  { icon: Users, label: "Clients", path: "/clients", color: "text-green-400", emoji: "👥", description: "Gestion clients" },
-  { icon: FileText, label: "Factures", path: "/factures", color: "text-yellow-400", emoji: "💰", description: "Facturation" },
-  { icon: Package, label: "Stock", path: "/stock", color: "text-purple-400", emoji: "📦", description: "Gestion stock" },
-  { icon: Calendar, label: "Planning", path: "/planning", color: "text-pink-400", emoji: "📅", description: "Rendez-vous" },
-  { icon: MessageSquare, label: "SMS", path: "/sms", color: "text-cyan-400", emoji: "💬", description: "Messagerie" },
-  { icon: Mic, label: "Assistant Vocal", path: "/voice-assistant", color: "text-purple-400", emoji: "🎤", description: "Mains libres" },
-  { icon: Brain, label: "ML Anti-Churn", path: "/churn-prevention", color: "text-pink-400", emoji: "🤖", description: "Prédictions IA" },
-  { icon: Globe, label: "Annonces", path: "/annonces", color: "text-orange-400", emoji: "🌐", description: "Marketplace" },
-  { icon: BarChart3, label: "Statistiques", path: "/statistiques", color: "text-indigo-400", emoji: "📊", description: "Analytics" },
-  { icon: FlaskConical, label: "Tests & Debug", path: "/unified-test-page", color: "text-purple-400", emoji: "🧪", description: "Tests Services & Debug" },
-  { icon: Settings, label: "Paramètres", path: "/settings", color: "text-gray-400", emoji: "⚙️", description: "Configuration" },
+  { label: "Accueil", path: "/", emoji: "🏠", description: "Tableau de bord" },
+  { label: "Clients", path: "/clients", emoji: "👥", description: "Gestion clients" },
+  { label: "Factures", path: "/factures", emoji: "💰", description: "Facturation" },
+  { label: "Stock", path: "/stock", emoji: "📦", description: "Gestion stock" },
+  { label: "Planning", path: "/planning", emoji: "📅", description: "Rendez-vous" },
+  { label: "SMS", path: "/sms", emoji: "💬", description: "Messagerie" },
+  { label: "Assistant Vocal", path: "/voice-assistant", emoji: "🎤", description: "Mains libres" },
+  { label: "ML Anti-Churn", path: "/churn-prevention", emoji: "🤖", description: "Prédictions IA" },
+  { label: "Annonces", path: "/annonces", emoji: "🌐", description: "Marketplace" },
+  { label: "Statistiques", path: "/statistiques", emoji: "📊", description: "Analytics" },
+  { label: "Tests & Debug", path: "/unified-test-page", emoji: "🧪", description: "Tests Services & Debug" },
+  { label: "Paramètres", path: "/settings", emoji: "⚙️", description: "Configuration" },
 ];
 
 export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
@@ -69,7 +70,6 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
         <nav className="px-4 py-4">
           <div className="space-y-1">
             {navItems.map((item) => {
-              const Icon = item.icon;
               const isActive = location.pathname === item.path;
 
               return (
@@ -80,28 +80,20 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
                   className={cn(
                     "flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200",
                     isActive
-                      ? `${item.color} bg-slate-700/80 shadow-lg border border-slate-600`
-                      : "text-slate-300 hover:text-slate-100 hover:bg-slate-700/40"
+                      ? "bg-slate-700/80 shadow-lg border border-slate-600"
+                      : "hover:bg-slate-700/40"
                   )}
                 >
-                  <div className={cn(
-                    "flex items-center justify-center h-10 w-10 rounded-lg transition-all",
-                    isActive
-                      ? "bg-slate-800/80"
-                      : "bg-slate-800/40"
-                  )}>
-                    <Icon className={cn("h-5 w-5", isActive ? item.color : "text-slate-400")} />
+                  <div className="flex items-center justify-center h-12 w-12">
+                    <span className="text-3xl">{item.emoji}</span>
                   </div>
                   <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className={cn(
-                        "font-medium text-sm",
-                        isActive ? item.color : ""
-                      )}>
-                        {item.description}
-                      </span>
-                      <span className="text-lg">{item.emoji}</span>
-                    </div>
+                    <span className={cn(
+                      "font-medium text-sm",
+                      isActive ? "text-white" : "text-slate-300"
+                    )}>
+                      {item.description}
+                    </span>
                   </div>
                   {isActive && (
                     <div className="h-2 w-2 rounded-full bg-blue-400 animate-pulse"></div>
