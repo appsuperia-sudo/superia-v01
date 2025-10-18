@@ -6,12 +6,10 @@
  */
 
 import { Link, useLocation } from "react-router-dom";
-import { Home, Users, FileText, MessageSquare, Package, Calendar, Settings, BarChart3, Globe, LogOut, Mic, Brain, X, FlaskConical, Bug } from "lucide-react";
+import { Home, Users, FileText, MessageSquare, Package, Calendar, Settings, BarChart3, Globe, Mic, Brain, X, FlaskConical } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/contexts/AuthContext";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 
 interface MobileNavDrawerProps {
   open: boolean;
@@ -35,16 +33,6 @@ const navItems = [
 
 export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
   const location = useLocation();
-  const { user, signOut } = useAuth();
-
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-      onOpenChange(false);
-    } catch (error) {
-      console.error('Erreur déconnexion:', error);
-    }
-  };
 
   const handleNavClick = () => {
     // Fermer le drawer après navigation
@@ -123,20 +111,6 @@ export function MobileNavDrawer({ open, onOpenChange }: MobileNavDrawerProps) {
             })}
           </div>
         </nav>
-
-        <Separator className="bg-slate-700 my-4" />
-
-        {/* Déconnexion */}
-        <div className="px-4 pb-6">
-          <Button
-            onClick={handleSignOut}
-            variant="outline"
-            className="w-full border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 hover:border-red-400"
-          >
-            <LogOut className="h-4 w-4 mr-2" />
-            Se déconnecter
-          </Button>
-        </div>
       </SheetContent>
     </Sheet>
   );

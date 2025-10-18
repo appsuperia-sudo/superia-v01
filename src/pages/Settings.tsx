@@ -41,7 +41,7 @@ import { PermissionsManager } from "@/components/PermissionsManager";
 
 export default function Settings() {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('superia_theme');
     return saved || "dark";
@@ -110,6 +110,20 @@ export default function Settings() {
       title: "✅ Profil sauvegardé",
       description: "Vos informations ont été mises à jour avec succès",
     });
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      console.log('✅ Déconnexion réussie');
+    } catch (error) {
+      console.error('❌ Erreur déconnexion:', error);
+      toast({
+        title: "❌ Erreur",
+        description: "Impossible de se déconnecter",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleExportData = (format: 'json' | 'csv') => {
@@ -308,13 +322,23 @@ export default function Settings() {
                 />
               </div>
 
-              <Button
-                onClick={handleSaveProfile}
-                className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
-              >
-                <Save size={18} className="mr-2" />
-                Sauvegarder le profil
-              </Button>
+              <div className="grid grid-cols-2 gap-4">
+                <Button
+                  onClick={handleSaveProfile}
+                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
+                >
+                  <Save size={18} className="mr-2" />
+                  Sauvegarder
+                </Button>
+                <Button
+                  onClick={handleSignOut}
+                  variant="outline"
+                  className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 hover:border-red-400"
+                >
+                  <LogOut size={18} className="mr-2" />
+                  Se déconnecter
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

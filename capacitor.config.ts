@@ -4,9 +4,9 @@ const config: CapacitorConfig = {
   appId: 'com.superia.com2000',
   appName: 'SUPERIA',
   webDir: 'dist',
-  version: '1.1.35',
+  version: '1.1.36',
   android: {
-    versionCode: 35
+    versionCode: 36
   }
 };
 
