@@ -1,71 +1,119 @@
-import { test, expect } from '@playwright/test';
-
 /**
- * Tests E2E SUPERIA - Flux de connexion et déconnexion
+ * 🧪 TESTS E2E - Login & Logout
+ *
+ * Tests des flux d'authentification de l'application Superia
  */
 
-test.describe('Login and Logout Flows', () => {
+import { test, expect } from '@playwright/test';
+import { login, logout, expectAuthenticated, expectNotAuthenticated } from './helpers/auth';
+import { TEST_USER, INVALID_USER, SELECTORS } from './helpers/test-data';
 
-  test('should allow a user to log in successfully', async ({ page }) => {
+test.describe('Authentication Flows', () => {
+
+  test.beforeEach(async ({ page }) => {
+    // S'assurer que la page de login est accessible
     await page.goto('/');
-
-    // Attendre que la page de login soit visible
-    await page.waitForSelector('input[name="email"]');
-
-    // Remplir les champs de connexion
-    await page.fill('input[name="email"]', 'test@example.com'); // Remplacez par un email de test valide
-    await page.fill('input[name="password"]', 'password123'); // Remplacez par un mot de passe de test valide
-
-    // Cliquer sur le bouton de connexion
-    await page.click('button[type="submit"]');
-
-    // Vérifier que la connexion a réussi (par exemple, redirection vers le tableau de bord)
-    await page.waitForURL('/dashboard'); // Remplacez par l'URL du tableau de bord après connexion
-    await expect(page).toHaveURL(/dashboard/);
-    await expect(page.locator('text=Bienvenue')).toBeVisible(); // Vérifier un élément visible après connexion
-
-    console.log('✅ User logged in successfully');
   });
 
-  test('should display an error for invalid login credentials', async ({ page }) => {
-    await page.goto('/');
+  test('should display login page correctly', async ({ page }) => {
+    console.log('📋 Test: Login page display');
 
-    // Attendre que la page de login soit visible
-    await page.waitForSelector('input[name="email"]');
+    // Vérifier que les éléments du formulaire sont présents
+    await expect(page.locator(SELECTORS.login.emailInput)).toBeVisible();
+    await expect(page.locator(SELECTORS.login.passwordInput)).toBeVisible();
+    await expect(page.locator(SELECTORS.login.submitButton)).toBeVisible();
 
-    // Remplir les champs avec des identifiants invalides
-    await page.fill('input[name="email"]', 'invalid@example.com');
-    await page.fill('input[name="password"]', 'wrongpassword');
-
-    // Cliquer sur le bouton de connexion
-    await page.click('button[type="submit"]');
-
-    // Vérifier qu'un message d'erreur s'affiche
-    await expect(page.locator('text=Identifiants invalides')).toBeVisible(); // Remplacez par le message d'erreur réel
-
-    console.log('✅ Invalid login error displayed');
+    console.log('✅ Login page displays correctly');
   });
 
-  test('should allow a user to log out successfully', async ({ page }) => {
-    // Pré-condition: l'utilisateur doit être connecté
-    await page.goto('/');
-    await page.waitForSelector('input[name="email"]');
-    await page.fill('input[name="email"]', 'test@example.com'); // Remplacez par un email de test valide
-    await page.fill('input[name="password"]', 'password123'); // Remplacez par un mot de passe de test valide
-    await page.click('button[type="submit"]');
-    await page.waitForURL('/dashboard');
-    await expect(page).toHaveURL(/dashboard/);
+  test('should login successfully with valid credentials', async ({ page }) => {
+    console.log('📋 Test: Successful login');
 
-    // Cliquer sur le bouton ou le lien de déconnexion
-    // Ceci est un exemple, le sélecteur peut varier (ex: un bouton dans un menu utilisateur)
-    await page.click('button[aria-label="Déconnexion"]'); // Remplacez par le sélecteur réel du bouton de déconnexion
+    await login(page, TEST_USER.email, TEST_USER.password);
 
-    // Vérifier que la déconnexion a réussi (par exemple, redirection vers la page de login)
-    await page.waitForURL('/'); // Remplacez par l'URL de la page de login après déconnexion
-    await expect(page).toHaveURL('/');
-    await expect(page.locator('text=Connectez-vous')).toBeVisible(); // Vérifier un élément visible sur la page de login
+    // Vérifier que nous sommes sur le dashboard
+    await expectAuthenticated(page);
 
-    console.log('✅ User logged out successfully');
+    // Vérifier qu'un élément du dashboard est visible
+    await expect(page.locator(SELECTORS.dashboard.welcomeMessage)).toBeVisible({ timeout: 10000 });
+
+    console.log('✅ Login successful');
+  });
+
+  test('should display error with invalid credentials', async ({ page }) => {
+    console.log('📋 Test: Invalid login credentials');
+
+    // Remplir avec des identifiants invalides
+    await page.fill(SELECTORS.login.emailInput, INVALID_USER.email);
+    await page.fill(SELECTORS.login.passwordInput, INVALID_USER.password);
+
+    // Soumettre
+    await page.click(SELECTORS.login.submitButton);
+
+    // Attendre un peu pour voir si une erreur apparaît
+    await page.waitForTimeout(2000);
+
+    // Vérifier qu'on est toujours sur la page de login (pas de redirection)
+    await expect(page).toHaveURL(/\/$/);
+
+    // Vérifier qu'un message d'erreur ou un toast est affiché
+    // (peut varier selon l'implémentation - toast, alert, message inline)
+    const errorVisible = await page.locator(SELECTORS.login.errorMessage).isVisible().catch(() => false);
+    const toastVisible = await page.locator('[data-sonner-toast]').isVisible().catch(() => false);
+
+    expect(errorVisible || toastVisible).toBe(true);
+
+    console.log('✅ Invalid credentials error displayed');
+  });
+
+  test('should logout successfully', async ({ page }) => {
+    console.log('📋 Test: Successful logout');
+
+    // Se connecter d'abord
+    await login(page);
+
+    // Attendre que le dashboard soit chargé
+    await page.waitForTimeout(1000);
+
+    // Se déconnecter
+    await logout(page);
+
+    // Vérifier qu'on est de retour sur la page de login
+    await expectNotAuthenticated(page);
+
+    console.log('✅ Logout successful');
+  });
+
+  test('should persist session on page reload', async ({ page }) => {
+    console.log('📋 Test: Session persistence');
+
+    // Se connecter
+    await login(page);
+    await expectAuthenticated(page);
+
+    // Recharger la page
+    await page.reload();
+
+    // Attendre le rechargement
+    await page.waitForLoadState('networkidle');
+
+    // Vérifier qu'on est toujours authentifié
+    await expectAuthenticated(page);
+
+    console.log('✅ Session persisted after reload');
+  });
+
+  test('should redirect to login when accessing protected route without auth', async ({ page }) => {
+    console.log('📋 Test: Protected route redirect');
+
+    // Essayer d'accéder directement à une page protégée
+    await page.goto('/clients');
+
+    // Devrait rediriger vers login
+    await page.waitForURL(/\/$/);
+    await expectNotAuthenticated(page);
+
+    console.log('✅ Redirected to login for protected route');
   });
 
 });
