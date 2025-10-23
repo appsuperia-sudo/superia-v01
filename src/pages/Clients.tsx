@@ -18,6 +18,7 @@ import type { Client as SupabaseClient } from "@/services/clientService";
 import { useToast } from "@/hooks/use-toast";
 import { aiPredictiveService } from "@/services/aiPredictiveService";
 import { useNativeIntegration } from "@/services/nativeIntegrationService";
+import { useBiometricGuard } from "@/hooks/useBiometricGuard";
 
 // ✅ CONNECTÉ SUPABASE - Données réelles depuis base de données avec PAGINATION
 
@@ -41,6 +42,7 @@ const Clients = memo(() => {
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const { toast } = useToast();
   const { syncContactsWithClients } = useNativeIntegration();
+  const { executeWithBiometric, isAuthenticating } = useBiometricGuard();
 
   // Ref pour container virtualisation
   const parentRef = useRef<HTMLDivElement>(null);
@@ -135,31 +137,50 @@ const Clients = memo(() => {
     setFormModalOpen(true);
   }, [selectedClient]);
 
-  // Supprimer client
-  const handleDeleteClient = useCallback(() => {
+  // Supprimer client (protégé par auth biométrique)
+  const handleDeleteClient = useCallback(async () => {
     if (!selectedClient) return;
 
-    // Confirmation moderne avec toast de confirmation
-    console.log('🗑️ Suppression client:', selectedClient.id);
-    deleteClientMutation.mutate(selectedClient.id, {
-      onSuccess: () => {
-        toast({
-          title: "✅ Client supprimé",
-          description: `${selectedClient.nom} a été supprimé avec succès`,
+    console.log('🗑️ Tentative suppression client:', selectedClient.id);
+
+    // 🔐 Protection biométrique pour action critique
+    const result = await executeWithBiometric(
+      () => {
+        // Action critique: suppression client
+        return new Promise<void>((resolve, reject) => {
+          deleteClientMutation.mutate(selectedClient.id, {
+            onSuccess: () => {
+              toast({
+                title: "✅ Client supprimé",
+                description: `${selectedClient.nom} a été supprimé avec succès`,
+              });
+              setDetailModalOpen(false);
+              setSelectedClient(null);
+              resolve();
+            },
+            onError: (error) => {
+              console.error('❌ Erreur suppression:', error);
+              toast({
+                title: "❌ Erreur de suppression",
+                description: "Impossible de supprimer le client. Vérifiez qu'il n'a pas d'interventions en cours.",
+                variant: "destructive"
+              });
+              reject(error);
+            }
+          });
         });
-        setDetailModalOpen(false);
-        setSelectedClient(null);
       },
-      onError: (error) => {
-        console.error('❌ Erreur suppression:', error);
-        toast({
-          title: "❌ Erreur de suppression",
-          description: "Impossible de supprimer le client. Vérifiez qu'il n'a pas d'interventions en cours.",
-          variant: "destructive"
-        });
+      {
+        title: 'Suppression client',
+        description: `Suppression définitive de ${selectedClient.nom} ${selectedClient.prenom}`,
+        showToast: true,
       }
-    });
-  }, [selectedClient, deleteClientMutation, toast]);
+    );
+
+    if (result === null) {
+      console.log('⏸️ Suppression annulée par l\'utilisateur');
+    }
+  }, [selectedClient, deleteClientMutation, toast, executeWithBiometric]);
 
   // 📞 Handler Appeler
   const handleCall = useCallback((e: React.MouseEvent, phone: string, clientName: string) => {
