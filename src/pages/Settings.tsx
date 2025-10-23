@@ -32,7 +32,8 @@ import {
   HelpCircle,
   Mail,
   Phone,
-  DollarSign
+  DollarSign,
+  LogOut
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";

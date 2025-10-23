@@ -82,22 +82,17 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
       let phoneContacts = await getContacts(1000); // Max 1000 contacts
       console.log(`📱 ${phoneContacts.length} contacts récupérés`);
 
-      // Filtrer compte pro si activé
+      // Filtrer compte pro si activé (EMAIL OBLIGATOIRE)
       if (filterProAccount) {
         phoneContacts = phoneContacts.filter(contact => {
-          // Vérifier si email contient electroservices35@gmail.com
+          // ✅ STRICT: Email contenant electroservices35@gmail.com OBLIGATOIRE
           const hasProEmail = contact.emails.some(email =>
             email.toLowerCase().includes('electroservices35@gmail.com')
           );
 
-          // Vérifier si organisation contient patterns pro (optionnel)
-          const hasProOrg = contact.organization && (
-            contact.organization.toLowerCase().includes('electroservices') ||
-            contact.organization.toLowerCase().includes('com2000') ||
-            contact.organization.toLowerCase().includes('superia')
-          );
+          console.log(`📧 Contact "${contact.name}": emails=${contact.emails.join(', ')} → ${hasProEmail ? 'GARDE' : 'FILTRE'}`);
 
-          return hasProEmail || hasProOrg;
+          return hasProEmail; // ← Email pro OBLIGATOIRE (pas de OR avec org)
         });
 
         console.log(`🔍 ${phoneContacts.length} contacts compte pro après filtrage`);

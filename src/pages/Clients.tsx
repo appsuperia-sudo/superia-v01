@@ -1,5 +1,6 @@
-import { useState, useMemo, useCallback, memo } from "react";
+import { useState, useMemo, useCallback, memo, useRef } from "react";
 import { Plus, Search, Phone, Mail, Car, Calendar, Star, Crown, User, Users, Filter, MapPin, Loader2, ChevronLeft, ChevronRight, Download, Smartphone, UserX } from "lucide-react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { useDebounce } from "@/hooks/useDebounce";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,9 @@ const Clients = memo(() => {
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const { toast } = useToast();
   const { syncContactsWithClients } = useNativeIntegration();
+
+  // Ref pour container virtualisation
+  const parentRef = useRef<HTMLDivElement>(null);
 
   // 🤖 Données pour AI analytics
   const { data: allClientsData } = useClients();
@@ -254,6 +258,14 @@ const Clients = memo(() => {
   const clientStats = useMemo(() => ({
     caTotal: clients.reduce((sum, c) => sum + c.ca_total, 0),
   }), [clients]);
+
+  // 🔥 VIRTUALISATION - Rendre seulement éléments visibles
+  const rowVirtualizer = useVirtualizer({
+    count: clients.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 180, // Hauteur estimée d'une card client (120px card + 12px gap)
+    overscan: 5, // Nombre d'éléments à pré-rendre hors vue (buffer)
+  });
 
   // Pagination info
   const startIndex = (currentPage - 1) * PAGE_SIZE + 1;
@@ -501,78 +513,104 @@ const Clients = memo(() => {
         </div>
       )}
 
-      {/* Liste clients moderne SUPERIA */}
-      <div className="space-y-3">
-        {clients.map((client) => (
-          <Card
-            key={client.id}
-            onClick={() => handleClientClick(client)}
-            className="bg-gradient-to-br from-slate-800 to-slate-700 border-slate-600 hover:border-slate-500 hover:border-green-500/50 transition-all cursor-pointer"
-          >
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-gradient-to-r from-slate-600 to-slate-500 flex items-center justify-center">
-                    <span className="text-sm font-bold text-white">
-                      {client.nom.charAt(0)}
-                    </span>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-white">
-                      {client.nom}
-                    </h3>
-                    {client.vehicule?.marque && (
-                      <div className="flex items-center gap-1 text-sm text-slate-400 mt-1">
-                        <Car size={12} />
-                        {client.vehicule.marque} {client.vehicule.modele} {client.vehicule.annee && `(${client.vehicule.annee})`}
+      {/* Liste clients moderne SUPERIA - VIRTUALISÉE */}
+      <div
+        ref={parentRef}
+        className="space-y-3 overflow-auto"
+        style={{ height: '600px', contain: 'strict' }}
+      >
+        <div
+          style={{
+            height: `${rowVirtualizer.getTotalSize()}px`,
+            width: '100%',
+            position: 'relative',
+          }}
+        >
+          {rowVirtualizer.getVirtualItems().map((virtualItem) => {
+            const client = clients[virtualItem.index];
+
+            return (
+              <div
+                key={client.id}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  transform: `translateY(${virtualItem.start}px)`,
+                }}
+              >
+                <Card
+                  onClick={() => handleClientClick(client)}
+                  className="bg-gradient-to-br from-slate-800 to-slate-700 border-slate-600 hover:border-slate-500 hover:border-green-500/50 transition-all cursor-pointer mb-3"
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-gradient-to-r from-slate-600 to-slate-500 flex items-center justify-center">
+                          <span className="text-sm font-bold text-white">
+                            {client.nom.charAt(0)}
+                          </span>
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-white">
+                            {client.nom}
+                          </h3>
+                          {client.vehicule?.marque && (
+                            <div className="flex items-center gap-1 text-sm text-slate-400 mt-1">
+                              <Car size={12} />
+                              {client.vehicule.marque} {client.vehicule.modele} {client.vehicule.annee && `(${client.vehicule.annee})`}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    )}
-                  </div>
-                </div>
-                {getStatusBadge(client.statut)}
+                      {getStatusBadge(client.statut)}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <Phone size={12} />
+                        {client.telephone}
+                      </div>
+                      {client.adresse?.ville && (
+                        <div className="flex items-center gap-2 text-slate-400">
+                          <MapPin size={12} />
+                          {client.adresse.ville}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <span className="text-green-400 font-medium">{client.ca_total}€</span>
+                        CA total
+                      </div>
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <span className="text-blue-400 font-medium">{client.nombre_interventions}</span>
+                        interventions
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 mt-4">
+                      <Button
+                        size="sm"
+                        onClick={(e) => handleCall(e, client.telephone, client.nom)}
+                        className="flex-1 bg-green-600 hover:bg-green-700 text-white transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-green-500/50"
+                      >
+                        📞 Appeler
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={(e) => handleSendSMS(e, client.telephone, client.nom)}
+                        variant="outline"
+                        className="flex-1 border-slate-600 text-slate-300 hover:bg-slate-600 transition-all duration-200 hover:scale-105"
+                      >
+                        💬 SMS
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
-              
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="flex items-center gap-2 text-slate-400">
-                  <Phone size={12} />
-                  {client.telephone}
-                </div>
-                {client.adresse?.ville && (
-                  <div className="flex items-center gap-2 text-slate-400">
-                    <MapPin size={12} />
-                    {client.adresse.ville}
-                  </div>
-                )}
-                <div className="flex items-center gap-2 text-slate-400">
-                  <span className="text-green-400 font-medium">{client.ca_total}€</span>
-                  CA total
-                </div>
-                <div className="flex items-center gap-2 text-slate-400">
-                  <span className="text-blue-400 font-medium">{client.nombre_interventions}</span>
-                  interventions
-                </div>
-              </div>
-              
-              <div className="flex gap-2 mt-4">
-                <Button
-                  size="sm"
-                  onClick={(e) => handleCall(e, client.telephone, client.nom)}
-                  className="flex-1 bg-green-600 hover:bg-green-700 text-white transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-green-500/50"
-                >
-                  📞 Appeler
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={(e) => handleSendSMS(e, client.telephone, client.nom)}
-                  variant="outline"
-                  className="flex-1 border-slate-600 text-slate-300 hover:bg-slate-600 transition-all duration-200 hover:scale-105"
-                >
-                  💬 SMS
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+            );
+          })}
+        </div>
       </div>
 
       {clients.length === 0 && !isLoading && (

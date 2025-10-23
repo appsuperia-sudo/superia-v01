@@ -286,101 +286,15 @@ class NativeIntegrationService {
     errors: number;
     newContacts: ContactInfo[];
   }> {
-    try {
-      const contacts = await this.getContacts();
-      console.log(`[NativeIntegration] ${contacts.length} contacts Google récupérés`);
-
-      // Import dynamique pour éviter dépendance circulaire
-      const { clientService } = await import('@/services/clientService');
-      const existingClients = await clientService.getAll();
-
-      let matched = 0;
-      let imported = 0;
-      let skipped = 0;
-      let errors = 0;
-      const newContacts: ContactInfo[] = [];
-
-      for (const contact of contacts) {
-        console.log(`[NativeIntegration] 🔍 Analyse contact: "${contact.name}" - Tel: ${contact.phoneNumbers[0] || 'N/A'}`);
-
-        // Vérifier si contact a au moins un numéro de téléphone
-        if (contact.phoneNumbers.length === 0) {
-          console.log(`[NativeIntegration] ⏭️ Skip (pas de téléphone): ${contact.name}`);
-          skipped++;
-          continue;
-        }
-
-        const phone = contact.phoneNumbers[0].replace(/\s/g, '');
-
-        // Vérifier si déjà dans Supabase
-        const exists = existingClients.some(client =>
-          client.telephone.replace(/\s/g, '') === phone
-        );
-
-        if (exists) {
-          console.log(`[NativeIntegration] ✅ Déjà existant (tel match): ${contact.name}`);
-          matched++;
-          continue;
-        }
-
-        // Importer nouveau contact
-        try {
-          let nom: string;
-          let prenom: string | undefined;
-
-          // Détection format "com XXXX" (format COM2000)
-          if (contact.name.toLowerCase().startsWith('com ')) {
-            console.log(`[NativeIntegration] 📋 Format COM2000 détecté: ${contact.name}`);
-
-            // Parser le format "com 2739 206/2004 fx cl @ paris 280"
-            const parts = contact.name.split(' ');
-            const reference = parts[1] || 'unknown'; // "2739"
-            const vehicule = parts[2] || ''; // "206/2004"
-
-            // Créer un nom lisible à partir de la référence COM
-            nom = `COM ${reference}`;
-            prenom = vehicule ? `(${vehicule})` : undefined;
-
-            console.log(`[NativeIntegration] 📝 Parsé: nom="${nom}", prenom="${prenom}"`);
-          } else {
-            // Format standard: "Prénom Nom"
-            const nameParts = contact.name.split(' ');
-            nom = nameParts[nameParts.length - 1] || contact.name; // Dernier = Nom
-            prenom = nameParts.slice(0, -1).join(' ') || undefined; // Reste = Prénom
-
-            console.log(`[NativeIntegration] 👤 Format standard: nom="${nom}", prenom="${prenom}"`);
-          }
-
-          await clientService.create({
-            nom,
-            prenom,
-            telephone: contact.phoneNumbers[0],
-            email: contact.emails[0] || undefined,
-            statut: 'commun',
-          });
-
-          imported++;
-          newContacts.push(contact);
-          console.log(`[NativeIntegration] ✅ Contact importé: ${nom} ${prenom || ''} (${contact.phoneNumbers[0]})`);
-        } catch (error) {
-          errors++;
-          console.error(`[NativeIntegration] ❌ Erreur import ${contact.name}:`, error);
-        }
-      }
-
-      console.log(`[NativeIntegration] Sync terminée: ${imported} importés, ${matched} existants, ${skipped} ignorés, ${errors} erreurs`);
-
-      return {
-        matched,
-        imported,
-        skipped,
-        errors,
-        newContacts
-      };
-    } catch (error) {
-      console.error('[NativeIntegration] Erreur sync contacts:', error);
-      throw error;
-    }
+    console.log('[NativeIntegration] ⚠️ La synchronisation des contacts est désactivée.');
+    // Retourne un résultat vide car la fonctionnalité est désactivée
+    return Promise.resolve({
+      matched: 0,
+      imported: 0,
+      skipped: 0,
+      errors: 0,
+      newContacts: []
+    });
   }
 
   /**

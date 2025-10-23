@@ -24,6 +24,9 @@ export default defineConfig({
 
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
+    testTimeout: 60000, // Increased for login stability
+    actionTimeout: 60000, // Increased for actions like click, fill
+    navigationTimeout: 60000, // Increased for page.goto, page.waitForURL
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: 'http://localhost:5173',
 

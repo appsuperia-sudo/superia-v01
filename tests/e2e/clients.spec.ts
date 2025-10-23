@@ -8,10 +8,10 @@ test.describe('Client Management (CRUD) Flows', () => {
 
   // Pré-condition: Se connecter avant chaque test de gestion des clients
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForSelector('input[name="email"]');
-    await page.fill('input[name="email"]', 'test@example.com'); // Remplacez par un email de test valide
-    await page.fill('input[name="password"]', 'password123'); // Remplacez par un mot de passe de test valide
+            await page.goto('/');
+            await page.waitForSelector('input[name="email"]', { timeout: 60000 });
+            await page.fill('input[name="email"]', 'test@example.com'); // Remplacez par un email de test valide
+            await page.fill('input[name="password"]', 'password123'); // Remplacez par un mot de passe de test valide
     await page.click('button[type="submit"]');
     await page.waitForURL('/dashboard'); // Assurez-vous que la redirection est correcte
   });

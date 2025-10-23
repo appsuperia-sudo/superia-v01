@@ -42,6 +42,7 @@ const ScanPiece = lazy(() => import("./pages/ScanPiece"));
 const UnifiedTestPage = lazy(() => import("./pages/UnifiedTestPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./pages/Login"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 
 const queryClient = new QueryClient();
 
@@ -209,8 +210,9 @@ const App = () => {
                       </div>
                     }>
                       <Routes>
-                        {/* Route publique */}
+                        {/* Routes publiques */}
                         <Route path="/login" element={<Login />} />
+                        <Route path="/reset-password" element={<ResetPassword />} />
 
                         {/* Routes protégées */}
                         <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>

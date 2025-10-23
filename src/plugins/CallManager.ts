@@ -51,6 +51,8 @@ export interface CallStateEvent {
   callerName?: string;          // Nom enrichi (Contacts ou Google)
   callerPhotoUri?: string;      // Photo/logo URI
   callerSource?: 'contacts' | 'google' | 'unknown';
+  isSpam?: boolean;             // Détecté comme spam par Android/Google
+  spamConfidence?: number;      // Niveau de confiance du spam (0-1)
 }
 
 export interface CallerInfo {
@@ -58,6 +60,8 @@ export interface CallerInfo {
   name?: string;
   photoUri?: string;
   source: 'contacts' | 'google' | 'unknown';
+  isSpam?: boolean;
+  spamConfidence?: number;
 }
 
 const CallManager = registerPlugin<CallManagerPlugin>('CallManager', {
