@@ -58,7 +58,15 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
   const [searchTerm, setSearchTerm] = useState("");
   const [importProgress, setImportProgress] = useState(0);
   const [selectAll, setSelectAll] = useState(false);
-  const [filterProAccount, setFilterProAccount] = useState(true); // Par défaut filtrer compte pro
+
+  // Filtre par compte
+  const [filterMode, setFilterMode] = useState<'all' | 'pro' | 'custom'>(() => {
+    const saved = localStorage.getItem('superia_contact_filter_mode');
+    return (saved as 'all' | 'pro' | 'custom') || 'pro';
+  });
+  const [customEmail, setCustomEmail] = useState(() => {
+    return localStorage.getItem('superia_contact_custom_email') || '';
+  });
 
   // Load contacts when modal opens or filter changes
   useEffect(() => {
@@ -71,7 +79,7 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
       setImportProgress(0);
       setSelectAll(false);
     }
-  }, [open, filterProAccount]); // Recharger si filtre change
+  }, [open, filterMode, customEmail]); // Recharger si filtre change
 
   const loadContacts = async () => {
     setLoading(true);
@@ -82,8 +90,8 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
       let phoneContacts = await getContacts(1000); // Max 1000 contacts
       console.log(`📱 ${phoneContacts.length} contacts récupérés`);
 
-      // Filtrer compte pro si activé (EMAIL OBLIGATOIRE)
-      if (filterProAccount) {
+      // Filtrer selon le mode sélectionné
+      if (filterMode === 'pro') {
         phoneContacts = phoneContacts.filter(contact => {
           // ✅ STRICT: Email contenant electroservices35@gmail.com OBLIGATOIRE
           const hasProEmail = contact.emails.some(email =>
@@ -92,10 +100,25 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
 
           console.log(`📧 Contact "${contact.name}": emails=${contact.emails.join(', ')} → ${hasProEmail ? 'GARDE' : 'FILTRE'}`);
 
-          return hasProEmail; // ← Email pro OBLIGATOIRE (pas de OR avec org)
+          return hasProEmail;
         });
 
-        console.log(`🔍 ${phoneContacts.length} contacts compte pro après filtrage`);
+        console.log(`🔍 ${phoneContacts.length} contacts compte pro (electroservices35@gmail.com) après filtrage`);
+      } else if (filterMode === 'custom' && customEmail) {
+        phoneContacts = phoneContacts.filter(contact => {
+          const hasCustomEmail = contact.emails.some(email =>
+            email.toLowerCase().includes(customEmail.toLowerCase())
+          );
+
+          console.log(`📧 Contact "${contact.name}": emails=${contact.emails.join(', ')} → ${hasCustomEmail ? 'GARDE' : 'FILTRE'} (custom: ${customEmail})`);
+
+          return hasCustomEmail;
+        });
+
+        console.log(`🔍 ${phoneContacts.length} contacts avec email "${customEmail}" après filtrage`);
+      } else {
+        // filterMode === 'all'
+        console.log(`🔍 Tous les contacts gardés (pas de filtrage)`);
       }
 
       // Get existing clients from Supabase
@@ -289,19 +312,77 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
           </DialogDescription>
         </DialogHeader>
 
-        {/* Filtre compte pro */}
-        <div className="flex items-center gap-2 p-3 bg-blue-900/20 border border-blue-500/30 rounded-lg">
-          <input
-            type="checkbox"
-            id="filterProAccount"
-            checked={filterProAccount}
-            onChange={(e) => setFilterProAccount(e.target.checked)}
-            disabled={loading || importing}
-            className="w-4 h-4 rounded border-slate-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-slate-900"
-          />
-          <label htmlFor="filterProAccount" className="text-sm text-slate-300 cursor-pointer">
-            Filtrer uniquement compte pro <strong className="text-blue-400">electroservices35@gmail.com</strong>
-          </label>
+        {/* Filtre compte */}
+        <div className="space-y-3 p-4 bg-slate-800/30 border border-slate-700 rounded-lg">
+          <div className="text-sm font-semibold text-slate-200">Filtrer les contacts :</div>
+
+          {/* Options radio */}
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                name="filterMode"
+                checked={filterMode === 'all'}
+                onChange={() => {
+                  setFilterMode('all');
+                  localStorage.setItem('superia_contact_filter_mode', 'all');
+                }}
+                disabled={loading || importing}
+                className="w-4 h-4 text-blue-600 focus:ring-blue-500 focus:ring-offset-slate-900"
+              />
+              <span className="text-sm text-slate-300">
+                Tous les comptes (aucun filtre)
+              </span>
+            </label>
+
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                name="filterMode"
+                checked={filterMode === 'pro'}
+                onChange={() => {
+                  setFilterMode('pro');
+                  localStorage.setItem('superia_contact_filter_mode', 'pro');
+                }}
+                disabled={loading || importing}
+                className="w-4 h-4 text-blue-600 focus:ring-blue-500 focus:ring-offset-slate-900"
+              />
+              <span className="text-sm text-slate-300">
+                Compte pro uniquement <strong className="text-blue-400">electroservices35@gmail.com</strong>
+              </span>
+            </label>
+
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="filterMode"
+                  checked={filterMode === 'custom'}
+                  onChange={() => {
+                    setFilterMode('custom');
+                    localStorage.setItem('superia_contact_filter_mode', 'custom');
+                  }}
+                  disabled={loading || importing}
+                  className="w-4 h-4 text-blue-600 focus:ring-blue-500 focus:ring-offset-slate-900"
+                />
+                <span className="text-sm text-slate-300">Email personnalisé :</span>
+              </label>
+
+              {filterMode === 'custom' && (
+                <Input
+                  type="email"
+                  placeholder="exemple@gmail.com"
+                  value={customEmail}
+                  onChange={(e) => {
+                    setCustomEmail(e.target.value);
+                    localStorage.setItem('superia_contact_custom_email', e.target.value);
+                  }}
+                  disabled={loading || importing}
+                  className="ml-6 text-sm"
+                />
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Search */}
