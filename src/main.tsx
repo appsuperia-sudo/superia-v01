@@ -11,31 +11,45 @@ diagnosticService.logInfo('Application SUPERIA v1.1.45 démarrage', {
   location: window.location.href,
 });
 
-// PWA Service Worker Registration
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    diagnosticService.logInfo('Service Worker: Enregistrement en cours...');
+// PWA Service Worker Registration - DÉSACTIVÉ TEMPORAIREMENT POUR DEBUG
+// if ('serviceWorker' in navigator) {
+//   window.addEventListener('load', () => {
+//     diagnosticService.logInfo('Service Worker: Enregistrement en cours...');
 
-    navigator.serviceWorker
-      .register('/sw.js')
-      .then((registration) => {
-        console.log('✅ Service Worker enregistré:', registration.scope);
-        diagnosticService.logInfo('Service Worker enregistré avec succès', {
-          scope: registration.scope,
-        });
-      })
-      .catch((error) => {
-        console.error('❌ Erreur Service Worker:', error);
-        diagnosticService.logError({
-          type: 'error',
-          message: `Service Worker registration failed: ${error.message}`,
-          stack: error.stack,
-          context: { error },
-        });
+//     navigator.serviceWorker
+//       .register('/sw.js')
+//       .then((registration) => {
+//         console.log('✅ Service Worker enregistré:', registration.scope);
+//         diagnosticService.logInfo('Service Worker enregistré avec succès', {
+//           scope: registration.scope,
+//         });
+//       })
+//       .catch((error) => {
+//         console.error('❌ Erreur Service Worker:', error);
+//         diagnosticService.logError({
+//           type: 'error',
+//           message: `Service Worker registration failed: ${error.message}`,
+//           stack: error.stack,
+//           context: { error },
+//         });
+//       });
+//   });
+// } else {
+//   diagnosticService.logInfo('Service Worker non disponible dans ce navigateur');
+// }
+diagnosticService.logInfo('🚫 Service Worker DÉSACTIVÉ pour debug');
+
+// Désinstaller SW existant
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((registrations) => {
+    registrations.forEach((registration) => {
+      registration.unregister();
+      console.log('🗑️ Service Worker désinstallé:', registration.scope);
+      diagnosticService.logInfo('Service Worker désinstallé', {
+        scope: registration.scope,
       });
+    });
   });
-} else {
-  diagnosticService.logInfo('Service Worker non disponible dans ce navigateur');
 }
 
 diagnosticService.logInfo('React App: Montage en cours...');
