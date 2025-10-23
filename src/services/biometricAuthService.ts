@@ -5,7 +5,7 @@
  * Fallback PIN code
  */
 
-import { NativeBiometric, BiometryType } from '@capacitor-community/native-biometric';
+import { NativeBiometric, BiometryType } from 'capacitor-native-biometric';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
 
