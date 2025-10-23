@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, lazy, Suspense } from "react";
-import { Plus, Search, Euro, Clock, CheckCircle, AlertCircle, Loader2, FileDown } from "lucide-react";
+import { Plus, Search, Euro, Clock, CheckCircle, AlertCircle, Loader2, FileDown, Mail } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { FactureFormModal } from "@/components/FactureFormModal";
 import { useFactures, useFacturesStats, useMarkOverdueFactures } from "@/hooks/useFactures";
 import type { Facture } from "@/services/factureService";
 import { pdfExportService, type FactureData as FactureExportData } from "@/services/pdfExportService";
+import { emailService } from "@/services/emailService";
 
 const SmartInvoiceGenerator = lazy(() => import("@/components/SmartInvoiceGenerator"));
 
@@ -100,6 +101,87 @@ export default function Factures() {
       toast({
         title: '❌ Erreur de génération PDF',
         description: error.message || 'Une erreur est survenue.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleSendEmail = async (facture: Facture) => {
+    console.log('📧 Envoi facture par email:', facture.numero_facture);
+
+    // Vérifications préalables
+    if (!facture.client?.email) {
+      toast({
+        title: '❌ Email client manquant',
+        description: 'Le client n\'a pas d\'adresse email renseignée.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    toast({
+      title: 'Génération du PDF en cours...',
+      description: 'Préparation de l\'email.',
+    });
+
+    try {
+      // 1. Générer le PDF
+      const factureData: FactureExportData = {
+        numero: facture.numero_facture,
+        date_emission: facture.date_emission,
+        date_echeance: facture.date_echeance,
+        client: {
+          nom: facture.client.nom,
+          prenom: facture.client.prenom,
+          adresse: facture.client.adresse,
+          ville: facture.client.ville,
+          code_postal: facture.client.code_postal,
+          telephone: facture.client.telephone,
+          email: facture.client.email,
+        },
+        intervention: {
+          numero_reference: facture.intervention.id,
+          vehicule_marque: facture.intervention.vehicule.marque,
+          vehicule_modele: facture.intervention.vehicule.modele,
+          immatriculation: facture.intervention.vehicule.immatriculation,
+          pannes: facture.intervention.pannes,
+          date_intervention: facture.intervention.date_intervention,
+        },
+        items: facture.items,
+        totaux: {
+          ht: facture.montant_ht,
+          tva: facture.montant_ttc - facture.montant_ht,
+          tva_taux: facture.taux_tva,
+          ttc: facture.montant_ttc,
+        },
+        paiement: {
+          statut: facture.statut,
+          montant_regle: facture.montant_paye,
+        },
+        notes: facture.notes,
+      };
+
+      const pdfPath = await pdfExportService.generateFacture(factureData);
+      console.log('✅ PDF généré:', pdfPath);
+
+      // 2. Envoyer par email via le composeur natif
+      await emailService.sendInvoice({
+        clientEmail: facture.client.email,
+        clientNom: facture.client.nom,
+        clientPrenom: facture.client.prenom,
+        numeroFacture: facture.numero_facture,
+        montantTTC: facture.montant_ttc,
+        pdfPath,
+      });
+
+      console.log('✅ Composeur email ouvert');
+      // Note: Le composeur email natif s'ouvre, pas besoin de toast success ici
+      // L'utilisateur envoie l'email manuellement depuis l'app email native
+    } catch (error: any) {
+      console.error('❌ Erreur envoi email:', error);
+      toast({
+        title: '❌ Erreur d\'envoi',
+        description: error.message || 'Impossible d\'ouvrir le composeur email.',
         variant: 'destructive',
       });
     }
@@ -342,15 +424,12 @@ export default function Factures() {
                     size="sm"
                     onClick={(e) => {
                       e.stopPropagation();
-                      console.log('📧 Envoyer facture:', facture.numero_facture);
-                      toast({
-                        title: `📧 Envoyer ${facture.numero_facture}`,
-                        description: `Envoi email bientôt disponible !`,
-                      });
+                      handleSendEmail(facture);
                     }}
                     variant="outline"
                     className="flex-1"
                   >
+                    <Mail size={16} className="mr-2" />
                     Envoyer
                   </Button>
                 </div>
