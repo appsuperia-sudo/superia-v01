@@ -1,5 +1,5 @@
 import { useState, useMemo, lazy, Suspense } from "react";
-import { Package, Plus, Search, AlertTriangle, Loader2, Filter, X, History } from "lucide-react";
+import { Package, Plus, Search, AlertTriangle, Loader2, Filter, X, History, ChevronDown } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { StockHistoryModal } from "@/components/StockHistoryModal";
 
 const StockAIOptimizer = lazy(() => import("@/components/StockAIOptimizer"));
@@ -38,13 +44,15 @@ export default function Stock() {
 
   // Extraire catégories uniques
   const categories = useMemo(() => {
-    const cats = new Set(stockItems.map(item => item.categorie).filter(Boolean));
+    const safeItems = Array.isArray(stockItems) ? stockItems : [];
+    const cats = new Set(safeItems.map(item => item.categorie).filter(Boolean));
     return Array.from(cats).sort();
   }, [stockItems]);
 
   // Filtrage et tri côté client
   const filteredStock = useMemo(() => {
-    let filtered = stockItems;
+    // Protection: stockItems doit être un array
+    let filtered = Array.isArray(stockItems) ? stockItems : [];
 
     // Filtre recherche texte
     if (searchTerm) {
@@ -301,87 +309,139 @@ export default function Stock() {
         </Card>
       )}
 
-      {/* Stock List */}
-      {!isLoading && (
-        <div className="space-y-4">
+      {/* Stock List - Accordion */}
+      {!isLoading && filteredStock.length > 0 && (
+        <Accordion type="multiple" className="space-y-2">
           {filteredStock.map((item) => {
             const stockStatus = getStockStatus(item.stock_actuel, item.stock_minimum);
 
             return (
-              <Card key={item.id} className="bg-card/50 backdrop-blur-sm border-primary/20 hover:bg-card/70 transition-all duration-200">
-                <CardHeader className="pb-3">
-                  <div className="flex justify-between items-start">
-                    <div className="space-y-1">
-                      <CardTitle className="text-lg">{item.nom}</CardTitle>
-                      <CardDescription className="flex items-center gap-2">
-                        {item.categorie && `${item.categorie} • `}
-                        {item.fournisseur || 'Fournisseur non spécifié'}
-                        {item.reference && ` • Réf: ${item.reference}`}
-                      </CardDescription>
+              <AccordionItem
+                key={item.id}
+                value={item.id}
+                className="bg-card/50 backdrop-blur-sm border border-primary/20 rounded-lg overflow-hidden data-[state=open]:bg-card/70 transition-all duration-200"
+              >
+                <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-card/40 transition-colors">
+                  <div className="flex items-center justify-between w-full pr-4">
+                    <div className="flex items-center gap-3 flex-1">
+                      {/* Icon */}
+                      <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${
+                        item.stock_actuel <= item.stock_minimum
+                          ? 'bg-red-500/20 text-red-400'
+                          : item.stock_actuel <= item.stock_minimum * 2
+                          ? 'bg-yellow-500/20 text-yellow-400'
+                          : 'bg-green-500/20 text-green-400'
+                      }`}>
+                        <Package size={20} />
+                      </div>
+
+                      {/* Info principale */}
+                      <div className="flex-1 text-left">
+                        <h3 className="font-semibold text-white text-sm">{item.nom}</h3>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          {item.stock_actuel} pcs • {item.prix_vente.toFixed(2)}€
+                          {item.categorie && ` • ${item.categorie}`}
+                        </p>
+                      </div>
                     </div>
-                    <Badge variant={stockStatus.variant} className="flex items-center gap-1">
+
+                    {/* Badge status */}
+                    <Badge variant={stockStatus.variant} className="flex items-center gap-1 ml-2">
                       {item.stock_actuel <= item.stock_minimum && <AlertTriangle size={12} />}
                       {stockStatus.status}
                     </Badge>
                   </div>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                    <div>
-                      <p className="text-muted-foreground">Quantité</p>
-                      <p className="font-semibold text-foreground">
-                        {item.stock_actuel} pcs
+                </AccordionTrigger>
+
+                <AccordionContent className="px-4 pb-4 pt-2">
+                  {/* Grid détails */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
+                    <div className="p-3 bg-slate-800/50 rounded-lg">
+                      <p className="text-slate-400 text-xs mb-1">Quantité</p>
+                      <p className="font-bold text-white text-lg">
+                        {item.stock_actuel} <span className="text-xs font-normal text-slate-400">pcs</span>
                       </p>
                     </div>
-                    <div>
-                      <p className="text-muted-foreground">Stock min</p>
-                      <p className="font-semibold text-foreground">
-                        {item.stock_minimum} pcs
+                    <div className="p-3 bg-slate-800/50 rounded-lg">
+                      <p className="text-slate-400 text-xs mb-1">Stock min</p>
+                      <p className="font-bold text-white text-lg">
+                        {item.stock_minimum} <span className="text-xs font-normal text-slate-400">pcs</span>
                       </p>
                     </div>
-                    <div>
-                      <p className="text-muted-foreground">Prix vente</p>
-                      <p className="font-semibold text-foreground">
+                    <div className="p-3 bg-slate-800/50 rounded-lg">
+                      <p className="text-slate-400 text-xs mb-1">Prix vente</p>
+                      <p className="font-bold text-green-400 text-lg">
                         {item.prix_vente.toFixed(2)}€
                       </p>
                     </div>
-                    <div>
-                      <p className="text-muted-foreground">Valeur totale</p>
-                      <p className="font-semibold text-primary">
+                    <div className="p-3 bg-slate-800/50 rounded-lg">
+                      <p className="text-slate-400 text-xs mb-1">Valeur totale</p>
+                      <p className="font-bold text-purple-400 text-lg">
                         {(item.stock_actuel * item.prix_vente).toFixed(2)}€
                       </p>
                     </div>
                   </div>
 
-                  {item.description && (
-                    <div className="mt-3 pt-3 border-t border-border/50">
-                      <p className="text-sm text-muted-foreground">{item.description}</p>
+                  {/* Infos supplémentaires */}
+                  {(item.fournisseur || item.reference || item.emplacement) && (
+                    <div className="space-y-2 text-sm mb-4">
+                      {item.fournisseur && (
+                        <div className="flex items-center gap-2 text-slate-300">
+                          <span className="text-slate-500">Fournisseur:</span>
+                          <span className="font-medium">{item.fournisseur}</span>
+                        </div>
+                      )}
+                      {item.reference && (
+                        <div className="flex items-center gap-2 text-slate-300">
+                          <span className="text-slate-500">Référence:</span>
+                          <span className="font-mono text-xs bg-slate-800 px-2 py-1 rounded">{item.reference}</span>
+                        </div>
+                      )}
+                      {item.emplacement && (
+                        <div className="flex items-center gap-2 text-slate-300">
+                          <span className="text-slate-500">📍 Emplacement:</span>
+                          <span className="font-medium">{item.emplacement}</span>
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between">
-                    <p className="text-xs text-muted-foreground">
-                      {item.emplacement && `📍 ${item.emplacement} • `}
-                      Mis à jour le {new Date(item.updated_at).toLocaleDateString('fr-FR')}
+                  {/* Description */}
+                  {item.description && (
+                    <div className="p-3 bg-slate-800/30 rounded-lg border border-slate-700/50 mb-4">
+                      <p className="text-xs text-slate-400 mb-1">Description</p>
+                      <p className="text-sm text-slate-300">{item.description}</p>
+                    </div>
+                  )}
+
+                  {/* Actions */}
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-700/50">
+                    <p className="text-xs text-slate-500">
+                      Mis à jour le {new Date(item.updated_at).toLocaleDateString('fr-FR', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
                     </p>
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setSelectedPiece({ id: item.id, nom: item.nom });
                         setHistoryModalOpen(true);
                       }}
-                      className="text-slate-400 hover:text-white"
+                      className="border-slate-600 text-slate-300 hover:bg-slate-700"
                     >
                       <History size={14} className="mr-1" />
                       Historique
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
+                </AccordionContent>
+              </AccordionItem>
             );
           })}
-        </div>
+        </Accordion>
       )}
 
       {/* Empty State */}

@@ -38,7 +38,13 @@ const SMS_TEMPLATES = {
 export default function SMS() {
   const { toast } = useToast();
   const { data: clientsData } = useClients();
-  const clients = clientsData?.pages?.flatMap(page => page.data) || [];
+
+  // Protection array avec Array.isArray()
+  const clients = (() => {
+    if (!clientsData?.pages) return [];
+    const flattened = clientsData.pages.flatMap(page => page.data || []);
+    return Array.isArray(flattened) ? flattened : [];
+  })();
 
   const [message, setMessage] = useState("");
   const [selectedClientId, setSelectedClientId] = useState("");
@@ -368,18 +374,38 @@ export default function SMS() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Select value={selectedClientId} onValueChange={setSelectedClientId}>
-            <SelectTrigger className="bg-slate-700/50 border-slate-600 text-white">
-              <SelectValue placeholder="Sélectionner un client" />
-            </SelectTrigger>
-            <SelectContent className="bg-slate-800 border-slate-600">
-              {clients.map((client) => (
-                <SelectItem key={client.id} value={client.id} className="text-white hover:bg-slate-700">
-                  {client.nom} {client.prenom} - {client.telephone}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="space-y-2">
+            <Select value={selectedClientId} onValueChange={(value) => {
+              console.log('📋 Client sélectionné:', value);
+              setSelectedClientId(value);
+            }}>
+              <SelectTrigger className="bg-slate-700/50 border-slate-600 text-white">
+                <SelectValue placeholder={clients.length === 0 ? "⚠️ Aucun client disponible" : "Sélectionner un client"} />
+              </SelectTrigger>
+              <SelectContent className="bg-slate-800 border-slate-600 max-h-64 overflow-y-auto">
+                {clients.length === 0 ? (
+                  <div className="p-4 text-center text-slate-400">
+                    Aucun client trouvé
+                  </div>
+                ) : (
+                  clients.map((client) => (
+                    <SelectItem
+                      key={client.id}
+                      value={client.id}
+                      className="text-white hover:bg-slate-700 cursor-pointer"
+                    >
+                      {client.nom} {client.prenom} - {client.telephone}
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
+            {clients.length > 0 && (
+              <p className="text-xs text-slate-400">
+                {clients.length} client{clients.length > 1 ? 's' : ''} disponible{clients.length > 1 ? 's' : ''}
+              </p>
+            )}
+          </div>
 
           <Textarea
             placeholder="Tapez votre message ou utilisez un template / l'IA..."

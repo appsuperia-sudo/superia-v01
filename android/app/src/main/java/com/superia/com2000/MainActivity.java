@@ -24,6 +24,7 @@ public class MainActivity extends BridgeActivity {
     // Plugins IA (Android 15)
     registerPlugin(VoiceRecorderPlugin.class);
     registerPlugin(SpeechRecognitionPlugin.class);
+    registerPlugin(SpeechRecognizerPlugin.class);
 
     // Démarrer service foreground pour app toujours active
     // DÉSACTIVÉ : Causait crash au démarrage sur Android 13+

@@ -80,6 +80,8 @@ class CallRecordingService {
           callerName: event.callerName,
           callerPhotoUri: event.callerPhotoUri,
           callerSource: event.callerSource,
+          isSpam: event.isSpam,
+          spamConfidence: event.spamConfidence,
         });
       });
 
@@ -99,7 +101,9 @@ class CallRecordingService {
     state: 'ringing' | 'offhook' | 'idle';
     callerName?: string;
     callerPhotoUri?: string;
-    callerSource?: string;
+    callerSource?: 'contacts' | 'google' | 'unknown';
+    isSpam?: boolean;
+    spamConfidence?: number;
   }) {
     const detection: CallDetection = {
       phoneNumber: callInfo.phoneNumber,
@@ -113,6 +117,12 @@ class CallRecordingService {
     // Enrichir avec Caller ID
     if (callInfo.callerName) {
       console.log('📇 Caller ID enrichi:', callInfo.callerName, `(source: ${callInfo.callerSource})`);
+    }
+
+    // Gérer détection SPAM
+    if (callInfo.isSpam) {
+      console.warn(`🚨 SPAM détecté! Confiance: ${Math.round((callInfo.spamConfidence || 0) * 100)}%`);
+      // Ici, on pourrait déclencher une notification UI spécifique pour le spam
     }
 
     // Notifier UI
@@ -131,7 +141,8 @@ class CallRecordingService {
         await this.saveCallerIDToClient(
           callInfo.phoneNumber,
           callInfo.callerName,
-          callInfo.callerPhotoUri
+          callInfo.callerPhotoUri,
+          callInfo.callerSource
         );
       }
 
@@ -146,13 +157,17 @@ class CallRecordingService {
   }
 
   /**
-   * Sauvegarder infos Caller ID dans fiche client
+   * Sauvegarder infos Caller ID dans fiche client.
+   * Met à jour systématiquement le nom et la photo d'identification de l'appelant
+   * avec les dernières informations reçues (notamment de Google).
    */
   private async saveCallerIDToClient(
     phoneNumber: string,
     callerName?: string,
-    callerPhotoUri?: string
+    callerPhotoUri?: string,
+    callerSource?: 'contacts' | 'google' | 'unknown'
   ) {
+    // On ne sauvegarde que si on a au moins un nom ou une photo
     if (!callerName && !callerPhotoUri) return;
 
     try {
@@ -167,17 +182,18 @@ class CallRecordingService {
         .single();
 
       if (client) {
-        // Mettre à jour seulement si pas déjà rempli
         const updates: any = {};
 
-        if (callerName && !client.nom && !client.caller_id_name) {
+        // Mettre à jour le nom d'identification si une nouvelle valeur est fournie
+        if (callerName) {
           updates.caller_id_name = callerName;
-          console.log('💾 Mise à jour nom Caller ID:', callerName);
+          console.log(`💾 Mise à jour nom Caller ID pour ${client.id}:`, callerName, `(Source: ${callerSource})`);
         }
 
-        if (callerPhotoUri && !client.caller_id_photo_url) {
+        // Mettre à jour la photo d'identification si une nouvelle valeur est fournie
+        if (callerPhotoUri) {
           updates.caller_id_photo_url = callerPhotoUri;
-          console.log('💾 Mise à jour photo Caller ID');
+          console.log(`💾 Mise à jour photo Caller ID pour ${client.id}`);
         }
 
         if (Object.keys(updates).length > 0) {
@@ -186,7 +202,7 @@ class CallRecordingService {
             .update(updates)
             .eq('id', client.id);
 
-          console.log('✅ Fiche client enrichie avec Caller ID');
+          console.log(`✅ Fiche client ${client.id} enrichie avec Caller ID.`);
         }
       }
 

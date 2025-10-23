@@ -154,8 +154,9 @@ Réponds de manière concise, professionnelle et actionnable. Utilise des emojis
     return (
       <Button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 shadow-lg z-50"
+        className="fixed bottom-20 md:bottom-6 right-6 h-14 w-14 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 shadow-lg z-50"
         size="icon"
+        aria-label="Ouvrir assistant IA"
       >
         <Bot size={24} className="text-white" />
       </Button>

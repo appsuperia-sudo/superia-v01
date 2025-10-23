@@ -1,10 +1,13 @@
-import { useState, useMemo, useCallback, memo } from "react";
-import { Plus, Search, Phone, Mail, Car, Calendar, Star, Crown, User, Users, Filter, MapPin, Loader2, ChevronLeft, ChevronRight, Download, Smartphone } from "lucide-react";
+import { useState, useMemo, useCallback, memo, useRef } from "react";
+import { Plus, Search, Phone, Mail, Car, Calendar, Star, Crown, User, Users, Filter, MapPin, Loader2, ChevronLeft, ChevronRight, Download, Smartphone, UserX } from "lucide-react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { useDebounce } from "@/hooks/useDebounce";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { ClientStatut } from "@/types/superia";
 import { ClientDetailModal } from "@/components/ClientDetailModal";
 import { ClientFormModal } from "@/components/ClientFormModal";
@@ -31,9 +34,16 @@ const Clients = memo(() => {
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [showAIInsights, setShowAIInsights] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [hideWithoutInterventions, setHideWithoutInterventions] = useState(() => {
+    const saved = localStorage.getItem('superia_hide_personal_contacts');
+    return saved === 'true';
+  });
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const { toast } = useToast();
   const { syncContactsWithClients } = useNativeIntegration();
+
+  // Ref pour container virtualisation
+  const parentRef = useRef<HTMLDivElement>(null);
 
   // 🤖 Données pour AI analytics
   const { data: allClientsData } = useClients();
@@ -55,7 +65,7 @@ const Clients = memo(() => {
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
   // Adapter format Supabase vers format UI existant
-  const clients = useMemo(() => {
+  const allClients = useMemo(() => {
     if (!supabaseClients) return [];
 
     return supabaseClients.map((c: SupabaseClient) => ({
@@ -82,6 +92,15 @@ const Clients = memo(() => {
       nombre_interventions: c.nombre_interventions
     }));
   }, [supabaseClients]);
+
+  // Filtrer clients sans intervention si activé
+  const clients = useMemo(() => {
+    if (!hideWithoutInterventions) return allClients;
+
+    const filtered = allClients.filter(c => (c.nombre_interventions || 0) > 0);
+    console.log(`🔍 Filtre contacts perso: ${allClients.length} → ${filtered.length} clients`);
+    return filtered;
+  }, [allClients, hideWithoutInterventions]);
 
   // Reset page quand on change filtres
   const handleSearchChange = useCallback((value: string) => {
@@ -240,6 +259,14 @@ const Clients = memo(() => {
     caTotal: clients.reduce((sum, c) => sum + c.ca_total, 0),
   }), [clients]);
 
+  // 🔥 VIRTUALISATION - Rendre seulement éléments visibles
+  const rowVirtualizer = useVirtualizer({
+    count: clients.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 180, // Hauteur estimée d'une card client (120px card + 12px gap)
+    overscan: 5, // Nombre d'éléments à pré-rendre hors vue (buffer)
+  });
+
   // Pagination info
   const startIndex = (currentPage - 1) * PAGE_SIZE + 1;
   const endIndex = Math.min(currentPage * PAGE_SIZE, totalCount);
@@ -334,7 +361,7 @@ const Clients = memo(() => {
               <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
                 <p className="text-slate-400 text-sm mb-2">📊 Clients à risque</p>
                 <p className="text-3xl font-bold text-red-400">
-                  {allClientsData.filter(c => {
+                  {(Array.isArray(allClientsData) ? allClientsData : []).filter(c => {
                     const daysSinceLast = c.derniere_intervention
                       ? Math.floor((Date.now() - new Date(c.derniere_intervention).getTime()) / (1000 * 60 * 60 * 24))
                       : 999;
@@ -346,23 +373,23 @@ const Clients = memo(() => {
               <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
                 <p className="text-slate-400 text-sm mb-2">⭐ Clients VIP actifs</p>
                 <p className="text-3xl font-bold text-yellow-400">
-                  {allClientsData.filter(c => c.statut === 'vip').length}
+                  {(Array.isArray(allClientsData) ? allClientsData : []).filter(c => c.statut === 'vip').length}
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  {((allClientsData.filter(c => c.statut === 'vip').length / allClientsData.length) * 100).toFixed(1)}% du total
+                  {(Array.isArray(allClientsData) && allClientsData.length > 0) ? (((allClientsData.filter(c => c.statut === 'vip').length / allClientsData.length) * 100).toFixed(1)) : '0'}% du total
                 </p>
               </div>
               <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
                 <p className="text-slate-400 text-sm mb-2">💰 CA moyen/client</p>
                 <p className="text-3xl font-bold text-green-400">
-                  {(allClientsData.reduce((sum, c) => sum + (c.ca_total || 0), 0) / allClientsData.length).toFixed(0)}€
+                  {(Array.isArray(allClientsData) && allClientsData.length > 0) ? (allClientsData.reduce((sum, c) => sum + (c.ca_total || 0), 0) / allClientsData.length).toFixed(0) : '0'}€
                 </p>
-                <p className="text-xs text-slate-500 mt-1">Sur {allClientsData.length} clients</p>
+                <p className="text-xs text-slate-500 mt-1">Sur {(Array.isArray(allClientsData) ? allClientsData : []).length} clients</p>
               </div>
               <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
                 <p className="text-slate-400 text-sm mb-2">🎯 Top performers</p>
                 <p className="text-3xl font-bold text-blue-400">
-                  {allClientsData.filter(c => (c.ca_total || 0) > 500).length}
+                  {(Array.isArray(allClientsData) ? allClientsData : []).filter(c => (c.ca_total || 0) > 500).length}
                 </p>
                 <p className="text-xs text-slate-500 mt-1">CA &gt; 500€</p>
               </div>
@@ -370,17 +397,17 @@ const Clients = memo(() => {
             <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-600">
               <p className="text-sm font-semibold text-white mb-2">💡 Recommandations IA</p>
               <ul className="text-sm text-slate-300 space-y-1">
-                <li>• {allClientsData.filter(c => {
+                <li>• {(Array.isArray(allClientsData) ? allClientsData : []).filter(c => {
                   const daysSinceLast = c.derniere_intervention
                     ? Math.floor((Date.now() - new Date(c.derniere_intervention).getTime()) / (1000 * 60 * 60 * 24))
                     : 999;
                   return daysSinceLast > 90;
                 }).length} clients à contacter pour réengagement</li>
                 <li>• Potentiel de conversion "commun" vers "intéressant": {
-                  allClientsData.filter(c => c.statut === 'commun' && (c.ca_total || 0) > 200).length
+                  (Array.isArray(allClientsData) ? allClientsData : []).filter(c => c.statut === 'commun' && (c.ca_total || 0) > 200).length
                 } clients</li>
                 <li>• Opportunité VIP: {
-                  allClientsData.filter(c => c.statut === 'intéressant' && (c.ca_total || 0) > 500).length
+                  (Array.isArray(allClientsData) ? allClientsData : []).filter(c => c.statut === 'intéressant' && (c.ca_total || 0) > 500).length
                 } clients "intéressants" avec CA &gt; 500€</li>
               </ul>
             </div>
@@ -451,6 +478,35 @@ const Clients = memo(() => {
             Communs {selectedStatut === "commun" && `(${totalCount})`}
           </Button>
         </div>
+
+        {/* Toggle masquer contacts perso */}
+        <div className="flex items-center gap-3 p-3 bg-slate-800/50 rounded-lg border border-slate-600">
+          <UserX size={16} className="text-slate-400" />
+          <div className="flex-1">
+            <Label htmlFor="hide-personal" className="text-sm text-slate-300 cursor-pointer">
+              Masquer contacts sans intervention
+            </Label>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Cache les contacts perso (0 intervention)
+            </p>
+          </div>
+          <Switch
+            id="hide-personal"
+            checked={hideWithoutInterventions}
+            onCheckedChange={(checked) => {
+              console.log('🔄 Toggle masquer contacts perso:', checked);
+              setHideWithoutInterventions(checked);
+              localStorage.setItem('superia_hide_personal_contacts', checked.toString());
+              toast({
+                title: checked ? "✅ Contacts perso masqués" : "👁️ Tous les contacts affichés",
+                description: checked
+                  ? "Seuls les clients avec interventions sont affichés"
+                  : "Tous les contacts sont maintenant visibles",
+              });
+            }}
+            className="data-[state=checked]:bg-green-600"
+          />
+        </div>
       </div>
 
       {/* Info pagination */}
@@ -460,78 +516,104 @@ const Clients = memo(() => {
         </div>
       )}
 
-      {/* Liste clients moderne SUPERIA */}
-      <div className="space-y-3">
-        {clients.map((client) => (
-          <Card
-            key={client.id}
-            onClick={() => handleClientClick(client)}
-            className="bg-gradient-to-br from-slate-800 to-slate-700 border-slate-600 hover:border-slate-500 hover:border-green-500/50 transition-all cursor-pointer"
-          >
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-gradient-to-r from-slate-600 to-slate-500 flex items-center justify-center">
-                    <span className="text-sm font-bold text-white">
-                      {client.nom.charAt(0)}
-                    </span>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-white">
-                      {client.nom}
-                    </h3>
-                    {client.vehicule?.marque && (
-                      <div className="flex items-center gap-1 text-sm text-slate-400 mt-1">
-                        <Car size={12} />
-                        {client.vehicule.marque} {client.vehicule.modele} {client.vehicule.annee && `(${client.vehicule.annee})`}
+      {/* Liste clients moderne SUPERIA - VIRTUALISÉE */}
+      <div
+        ref={parentRef}
+        className="space-y-3 overflow-auto"
+        style={{ height: '600px', contain: 'strict' }}
+      >
+        <div
+          style={{
+            height: `${rowVirtualizer.getTotalSize()}px`,
+            width: '100%',
+            position: 'relative',
+          }}
+        >
+          {rowVirtualizer.getVirtualItems().map((virtualItem) => {
+            const client = clients[virtualItem.index];
+
+            return (
+              <div
+                key={client.id}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  transform: `translateY(${virtualItem.start}px)`,
+                }}
+              >
+                <Card
+                  onClick={() => handleClientClick(client)}
+                  className="bg-gradient-to-br from-slate-800 to-slate-700 border-slate-600 hover:border-slate-500 hover:border-green-500/50 transition-all cursor-pointer mb-3"
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-gradient-to-r from-slate-600 to-slate-500 flex items-center justify-center">
+                          <span className="text-sm font-bold text-white">
+                            {client.nom.charAt(0)}
+                          </span>
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-white">
+                            {client.nom}
+                          </h3>
+                          {client.vehicule?.marque && (
+                            <div className="flex items-center gap-1 text-sm text-slate-400 mt-1">
+                              <Car size={12} />
+                              {client.vehicule.marque} {client.vehicule.modele} {client.vehicule.annee && `(${client.vehicule.annee})`}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    )}
-                  </div>
-                </div>
-                {getStatusBadge(client.statut)}
+                      {getStatusBadge(client.statut)}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <Phone size={12} />
+                        {client.telephone}
+                      </div>
+                      {client.adresse?.ville && (
+                        <div className="flex items-center gap-2 text-slate-400">
+                          <MapPin size={12} />
+                          {client.adresse.ville}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <span className="text-green-400 font-medium">{client.ca_total}€</span>
+                        CA total
+                      </div>
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <span className="text-blue-400 font-medium">{client.nombre_interventions}</span>
+                        interventions
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 mt-4">
+                      <Button
+                        size="sm"
+                        onClick={(e) => handleCall(e, client.telephone, client.nom)}
+                        className="flex-1 bg-green-600 hover:bg-green-700 text-white transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-green-500/50"
+                      >
+                        📞 Appeler
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={(e) => handleSendSMS(e, client.telephone, client.nom)}
+                        variant="outline"
+                        className="flex-1 border-slate-600 text-slate-300 hover:bg-slate-600 transition-all duration-200 hover:scale-105"
+                      >
+                        💬 SMS
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
-              
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="flex items-center gap-2 text-slate-400">
-                  <Phone size={12} />
-                  {client.telephone}
-                </div>
-                {client.adresse?.ville && (
-                  <div className="flex items-center gap-2 text-slate-400">
-                    <MapPin size={12} />
-                    {client.adresse.ville}
-                  </div>
-                )}
-                <div className="flex items-center gap-2 text-slate-400">
-                  <span className="text-green-400 font-medium">{client.ca_total}€</span>
-                  CA total
-                </div>
-                <div className="flex items-center gap-2 text-slate-400">
-                  <span className="text-blue-400 font-medium">{client.nombre_interventions}</span>
-                  interventions
-                </div>
-              </div>
-              
-              <div className="flex gap-2 mt-4">
-                <Button
-                  size="sm"
-                  onClick={(e) => handleCall(e, client.telephone, client.nom)}
-                  className="flex-1 bg-green-600 hover:bg-green-700 text-white transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-green-500/50"
-                >
-                  📞 Appeler
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={(e) => handleSendSMS(e, client.telephone, client.nom)}
-                  variant="outline"
-                  className="flex-1 border-slate-600 text-slate-300 hover:bg-slate-600 transition-all duration-200 hover:scale-105"
-                >
-                  💬 SMS
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+            );
+          })}
+        </div>
       </div>
 
       {clients.length === 0 && !isLoading && (

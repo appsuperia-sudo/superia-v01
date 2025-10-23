@@ -21,11 +21,15 @@ import { SmartSMSPopup } from "./components/SmartSMSPopup";
 import CallManager from "./plugins/CallManager";
 import SMSReceiver from "./plugins/SMSReceiver";
 import { AICallWorkflowManager } from "./components/ai/AICallWorkflowManager";
+import { SimpleCallWorkflowManager } from "./components/call/SimpleCallWorkflowManager";
+import { networkStatusService } from "./services/networkStatusService";
+import { WifiOff } from "lucide-react";
 
 // Lazy loading pour améliorer les performances
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Clients = lazy(() => import("./pages/Clients"));
 const Factures = lazy(() => import("./pages/Factures"));
+const Reparations = lazy(() => import("./pages/Reparations"));
 const Stock = lazy(() => import("./pages/Stock"));
 const Planning = lazy(() => import("./pages/Planning"));
 const SMS = lazy(() => import("./pages/SMS"));
@@ -35,21 +39,24 @@ const Statistiques = lazy(() => import("./pages/Statistiques"));
 const VoiceAssistant = lazy(() => import("./pages/VoiceAssistant"));
 const ChurnPrevention = lazy(() => import("./pages/ChurnPrevention"));
 const ScanPiece = lazy(() => import("./pages/ScanPiece"));
-const TestServices = lazy(() => import("./pages/TestServices"));
-const TestDebug = lazy(() => import("./pages/TestDebug"));
+const UnifiedTestPage = lazy(() => import("./pages/UnifiedTestPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./pages/Login"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 
 const queryClient = new QueryClient();
 
 const App = () => {
+  const [isOnline, setIsOnline] = useState(true);
   const [showPermissionsOnboarding, setShowPermissionsOnboarding] = useState(false);
   const [permissionsChecked, setPermissionsChecked] = useState(false);
 
   useEffect(() => {
+    const subscription = networkStatusService.onStatusChange().subscribe(setIsOnline);
     checkPermissions();
     initializeCallRecording();
     initializeSMSAndCallListeners();
+    return () => subscription.unsubscribe();
   }, []);
 
   const initializeCallRecording = async () => {
@@ -179,6 +186,13 @@ const App = () => {
                 <Toaster />
                 <Sonner />
 
+                {!isOnline && (
+                  <div className="bg-red-500 text-white text-center p-2">
+                    <WifiOff className="inline-block mr-2" />
+                    Vous êtes hors ligne. Certaines fonctionnalités peuvent être indisponibles.
+                  </div>
+                )}
+
                 {/* Onboarding permissions - Affiché en premier */}
                 {showPermissionsOnboarding && (
                   <PermissionsOnboarding
@@ -196,14 +210,16 @@ const App = () => {
                       </div>
                     }>
                       <Routes>
-                        {/* Route publique */}
+                        {/* Routes publiques */}
                         <Route path="/login" element={<Login />} />
+                        <Route path="/reset-password" element={<ResetPassword />} />
 
                         {/* Routes protégées */}
                         <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
                           <Route index element={<Dashboard />} />
                           <Route path="clients" element={<Clients />} />
                           <Route path="factures" element={<Factures />} />
+                          <Route path="reparations" element={<Reparations />} />
                           <Route path="stock" element={<Stock />} />
                           <Route path="planning" element={<Planning />} />
                           <Route path="sms" element={<SMS />} />
@@ -212,8 +228,7 @@ const App = () => {
                           <Route path="voice-assistant" element={<VoiceAssistant />} />
                           <Route path="churn-prevention" element={<ChurnPrevention />} />
                           <Route path="scan-piece" element={<ScanPiece />} />
-                          <Route path="test-services" element={<TestServices />} />
-                          <Route path="test-debug" element={<TestDebug />} />
+                          <Route path="unified-test-page" element={<UnifiedTestPage />} />
                           <Route path="settings" element={<Settings />} />
                         </Route>
 
@@ -240,6 +255,9 @@ const App = () => {
 
                       {/* AI Call Workflow Manager - Nouveau système IA */}
                       <AICallWorkflowManager />
+
+                      {/* Simple Call Workflow Manager - Workflow appel simple qui marche */}
+                      <SimpleCallWorkflowManager />
                     </Suspense>
                   </BrowserRouter>
                 )}

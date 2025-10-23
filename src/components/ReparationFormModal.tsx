@@ -76,11 +76,17 @@ export const ReparationFormModal = ({ open, onClose, clientId }: ReparationFormM
 
     try {
       const selectedClient = clients.find(c => c.id === formData.client_id);
-      const vehiculeInfo = selectedClient?.vehicule || {
-        marque: 'Peugeot',
-        modele: '308',
-        annee: 2015
-      };
+      const vehiculeInfo = selectedClient?.vehicule;
+
+      if (!vehiculeInfo || !vehiculeInfo.marque || !vehiculeInfo.modele || !vehiculeInfo.annee) {
+        toast({
+          title: "⚠️ Informations véhicule manquantes",
+          description: "Veuillez renseigner la marque, le modèle et l'année du véhicule du client.",
+          variant: "destructive"
+        });
+        setIsAnalyzing(false);
+        return;
+      }
 
       const analysis = await perplexityService.analyzerProbleme(
         formData.probleme_reporte,

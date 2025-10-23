@@ -23,7 +23,13 @@ export default function NotificationCenter() {
   useEffect(() => {
     const saved = localStorage.getItem(NOTIFICATION_STORAGE_KEY);
     if (saved) {
-      setNotifications(JSON.parse(saved));
+      try {
+        const parsed = JSON.parse(saved);
+        setNotifications(Array.isArray(parsed) ? parsed : []);
+      } catch (error) {
+        console.error('❌ Erreur parse notifications:', error);
+        setNotifications([]);
+      }
     } else {
       // Notifications d'exemple initiales
       const initialNotifications: Notification[] = [
@@ -55,7 +61,7 @@ export default function NotificationCenter() {
     localStorage.setItem(NOTIFICATION_STORAGE_KEY, JSON.stringify(newNotifications));
   };
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = (Array.isArray(notifications) ? notifications : []).filter(n => !n.read).length;
 
   const markAsRead = (id: string) => {
     const updated = notifications.map(n =>
@@ -70,7 +76,8 @@ export default function NotificationCenter() {
   };
 
   const deleteNotification = (id: string) => {
-    const updated = notifications.filter(n => n.id !== id);
+    const safeNotifications = Array.isArray(notifications) ? notifications : [];
+    const updated = safeNotifications.filter(n => n.id !== id);
     saveNotifications(updated);
   };
 

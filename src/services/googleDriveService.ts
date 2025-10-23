@@ -127,25 +127,23 @@ class GoogleDriveService {
     console.log('[GoogleDrive] Authentification Native...');
 
     try {
-      // Importer le plugin Google Auth
-      const { GoogleAuth } = await import('@codetrix-studio/capacitor-google-auth');
+      // Importer le plugin Social Login
+      const { SocialLogin } = await import('@capgo/capacitor-social-login');
 
-      // Initialiser le plugin avec clientId
-      await GoogleAuth.initialize({
+      // Sign in with Google
+      const result = await SocialLogin.google({
         clientId: this.config.clientId,
         scopes: ['profile', 'email', this.config.scope],
-        grantOfflineAccess: true,
       });
 
-      console.log('[GoogleDrive] GoogleAuth initialisé');
+      if (!result.accessToken) {
+        throw new Error('Authentification Google échouée: Pas de token');
+      }
 
-      // Sign in
-      const result = await GoogleAuth.signIn();
-
-      console.log('[GoogleDrive] Sign in réussi:', result.email);
+      console.log('[GoogleDrive] Sign in Google réussi:', result.email);
 
       // Récupérer access token
-      this.accessToken = result.authentication.accessToken;
+      this.accessToken = result.accessToken;
       this.tokenExpiry = Date.now() + 3600 * 1000; // 1h
       this.saveToken();
 

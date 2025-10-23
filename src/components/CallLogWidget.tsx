@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { callLogService, CallRecord, CallStats } from '@/services/callLogService';
+import { callService, CallRecord, CallStats } from '@/services/callService';
 import { toast } from 'sonner';
 
 interface CallLogWidgetProps {
@@ -36,11 +36,12 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
     setLoading(true);
     try {
       const [callHistory, callStats] = await Promise.all([
-        callLogService.getClientCallHistory(clientId),
-        callLogService.getClientCallStats(clientId),
+        callService.getClientCallHistory(clientId),
+        callService.getClientCallStats(clientId),
       ]);
 
       setCalls(callHistory);
+      // @ts-ignore
       setStats(callStats);
     } catch (error) {
       console.error('Erreur chargement historique:', error);
@@ -50,13 +51,13 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
   };
 
   const handleCall = () => {
-    callLogService.openDialer(phoneNumber);
+    callService.callClient(phoneNumber);
     toast.success('Ouverture numéroteur...');
   };
 
   const handleAddCall = async () => {
     try {
-      await callLogService.logCall({
+      await callService.logCall({
         clientId,
         phoneNumber,
         type: callType,
@@ -79,7 +80,7 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
     if (!confirm('Supprimer cet appel ?')) return;
 
     try {
-      await callLogService.deleteCall(callId);
+      await callService.deleteCall(callId);
       await loadCallHistory();
       toast.success('Appel supprimé');
     } catch (error) {
@@ -94,9 +95,9 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-lg font-semibold text-white">Historique appels</h3>
-          {stats && stats.totalCalls > 0 && (
+          {stats && stats.total > 0 && (
             <p className="text-sm text-slate-400">
-              {stats.totalCalls} appel{stats.totalCalls > 1 ? 's' : ''} · {stats.totalDuration} min total
+              {stats.total} appel{stats.total > 1 ? 's' : ''} · {stats.totalDuration} min total
             </p>
           )}
         </div>
@@ -114,14 +115,14 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
       </div>
 
       {/* Stats rapides */}
-      {stats && stats.totalCalls > 0 && (
+      {stats && stats.total > 0 && (
         <div className="grid grid-cols-3 gap-2">
           <Card className="p-3 bg-slate-800 border-slate-700">
             <div className="flex items-center gap-2">
               <PhoneIncoming className="w-4 h-4 text-green-400" />
               <div>
                 <div className="text-xs text-slate-400">Entrants</div>
-                <div className="text-lg font-bold text-white">{stats.incomingCalls}</div>
+                <div className="text-lg font-bold text-white">{stats.incoming}</div>
               </div>
             </div>
           </Card>
@@ -131,7 +132,7 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
               <PhoneOutgoing className="w-4 h-4 text-blue-400" />
               <div>
                 <div className="text-xs text-slate-400">Sortants</div>
-                <div className="text-lg font-bold text-white">{stats.outgoingCalls}</div>
+                <div className="text-lg font-bold text-white">{stats.outgoing}</div>
               </div>
             </div>
           </Card>
@@ -141,7 +142,7 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
               <PhoneMissed className="w-4 h-4 text-red-400" />
               <div>
                 <div className="text-xs text-slate-400">Manqués</div>
-                <div className="text-lg font-bold text-white">{stats.missedCalls}</div>
+                <div className="text-lg font-bold text-white">{stats.missed}</div>
               </div>
             </div>
           </Card>
@@ -166,7 +167,7 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
             <div className="flex items-start justify-between">
               <div className="flex items-start gap-3">
                 {/* Icône type */}
-                <div className={`w-10 h-10 rounded-lg bg-slate-700 flex items-center justify-center ${callLogService.getCallTypeColor(call.type)}`}>
+                <div className={`w-10 h-10 rounded-lg bg-slate-700 flex items-center justify-center ${callService.getCallSummary(call.type).color}`}>
                   {call.type === 'incoming' && <PhoneIncoming className="w-5 h-5" />}
                   {call.type === 'outgoing' && <PhoneOutgoing className="w-5 h-5" />}
                   {call.type === 'missed' && <PhoneMissed className="w-5 h-5" />}
@@ -175,11 +176,11 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
                 {/* Infos */}
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <span className={`text-sm font-medium ${callLogService.getCallTypeColor(call.type)}`}>
-                      {callLogService.getCallTypeLabel(call.type)}
+                    <span className={`text-sm font-medium ${callService.getCallSummary(call.type).color}`}>
+                      {callService.getCallSummary(call.type).label}
                     </span>
                     <span className="text-xs text-slate-500">
-                      {callLogService.formatDuration(call.duration)}
+                      {callService.formatDuration(call.duration)}
                     </span>
                   </div>
                   <div className="text-xs text-slate-400 mt-1">

@@ -12,6 +12,8 @@ import { useCreateClient, useUpdateClient } from "@/hooks/useClients";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import type { Client } from "@/services/clientService";
+import vehicleDataService from "@/services/vehicleDataService";
+import { useState } from "react";
 
 const clientSchema = z.object({
   nom: z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
@@ -41,6 +43,10 @@ export const ClientFormModal = ({ open, onClose, client, mode = "create" }: Clie
   const { toast } = useToast();
   const createMutation = useCreateClient();
   const updateMutation = useUpdateClient();
+
+  const [selectedBrand, setSelectedBrand] = useState<string>("");
+  const [selectedModel, setSelectedModel] = useState<string>("");
+  const [selectedYear, setSelectedYear] = useState<string>("");
 
   const {
     register,
@@ -82,6 +88,28 @@ export const ClientFormModal = ({ open, onClose, client, mode = "create" }: Clie
       setValue("vehicule_modele", client.vehicule_modele || "");
       setValue("vehicule_annee", client.vehicule_annee || null);
       setValue("notes", client.notes || "");
+
+      // Initialiser les états de sélection en cascade
+      const clientBrand = client.vehicule_marque || "";
+      const clientModel = client.vehicule_modele || "";
+      const clientYear = client.vehicule_annee ? String(client.vehicule_annee) : "";
+
+      // Vérifier si la marque du client est dans notre liste prédéfinie
+      const isKnownBrand = vehicleDataService.getAllBrands().includes(clientBrand);
+
+      if (isKnownBrand) {
+        setSelectedBrand(clientBrand);
+        setSelectedModel(clientModel);
+        setSelectedYear(clientYear);
+      } else if (clientBrand) {
+        // Si la marque n'est pas connue mais existe, la traiter comme "Autre"
+        setSelectedBrand("Autre");
+        // Les champs modèle et année seront remplis par les register
+      } else {
+        setSelectedBrand("");
+        setSelectedModel("");
+        setSelectedYear("");
+      }
     }
   }, [mode, client, setValue]);
 
@@ -267,37 +295,104 @@ export const ClientFormModal = ({ open, onClose, client, mode = "create" }: Clie
             <h3 className="text-lg font-semibold text-white">🚗 Véhicule</h3>
 
             <div className="grid grid-cols-3 gap-4">
+              {/* Marque */}
               <div className="space-y-2">
                 <Label htmlFor="vehicule_marque" className="text-slate-300">Marque</Label>
-                <Input
-                  id="vehicule_marque"
-                  {...register("vehicule_marque")}
-                  className="bg-slate-700 border-slate-600 text-white"
-                  placeholder="Peugeot"
-                />
+                <Select
+                  value={selectedBrand}
+                  onValueChange={(value) => {
+                    setSelectedBrand(value);
+                    setSelectedModel(""); // Reset model when brand changes
+                    setSelectedYear(""); // Reset year when model changes
+                    setValue("vehicule_marque", value);
+                    setValue("vehicule_modele", "");
+                    setValue("vehicule_annee", null);
+                  }}
+                >
+                  <SelectTrigger className="bg-slate-700 border-slate-600 text-white">
+                    <SelectValue placeholder="Sélectionner une marque" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-slate-800 border-slate-600 max-h-64 overflow-y-auto">
+                    {vehicleDataService.getAllBrands().map((brand) => (
+                      <SelectItem key={brand} value={brand} className="text-white">
+                        {brand}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="Autre" className="text-white">
+                      Autre (saisie manuelle)
+                    </SelectItem>                  </SelectContent>
+                </Select>
               </div>
 
+              {/* Modèle */}
               <div className="space-y-2">
                 <Label htmlFor="vehicule_modele" className="text-slate-300">Modèle</Label>
-                <Input
-                  id="vehicule_modele"
-                  {...register("vehicule_modele")}
-                  className="bg-slate-700 border-slate-600 text-white"
-                  placeholder="308"
-                />
+                {selectedBrand === "Autre" ? (
+                  <Input
+                    id="vehicule_modele"
+                    {...register("vehicule_modele")}
+                    className="bg-slate-700 border-slate-600 text-white"
+                    placeholder="Modèle (saisie manuelle)"
+                  />
+                ) : (
+                  <Select
+                    value={selectedModel}
+                    onValueChange={(value) => {
+                      setSelectedModel(value);
+                      setSelectedYear(""); // Reset year when model changes
+                      setValue("vehicule_modele", value);
+                      setValue("vehicule_annee", null);
+                    }}
+                    disabled={!selectedBrand}
+                  >
+                    <SelectTrigger className="bg-slate-700 border-slate-600 text-white">
+                      <SelectValue placeholder="Sélectionner un modèle" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-slate-800 border-slate-600 max-h-64 overflow-y-auto">
+                      {vehicleDataService.getModelsByBrand(selectedBrand).map((model) => (
+                        <SelectItem key={model} value={model} className="text-white">
+                          {model}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
 
+              {/* Année */}
               <div className="space-y-2">
                 <Label htmlFor="vehicule_annee" className="text-slate-300">Année</Label>
-                <Input
-                  id="vehicule_annee"
-                  type="number"
-                  {...register("vehicule_annee", {
-                    setValueAs: (v) => v === "" ? null : parseInt(v, 10)
-                  })}
-                  className="bg-slate-700 border-slate-600 text-white"
-                  placeholder="2020"
-                />
+                {selectedBrand === "Autre" ? (
+                  <Input
+                    id="vehicule_annee"
+                    type="number"
+                    {...register("vehicule_annee", {
+                      setValueAs: (v) => v === "" ? null : parseInt(v, 10)
+                    })}
+                    className="bg-slate-700 border-slate-600 text-white"
+                    placeholder="Année (saisie manuelle)"
+                  />
+                ) : (
+                  <Select
+                    value={selectedYear}
+                    onValueChange={(value) => {
+                      setSelectedYear(value);
+                      setValue("vehicule_annee", parseInt(value, 10));
+                    }}
+                    disabled={!selectedModel}
+                  >
+                    <SelectTrigger className="bg-slate-700 border-slate-600 text-white">
+                      <SelectValue placeholder="Sélectionner une année" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-slate-800 border-slate-600 max-h-64 overflow-y-auto">
+                      {vehicleDataService.getYearsByModel(selectedBrand, selectedModel).map((year) => (
+                        <SelectItem key={year} value={year} className="text-white">
+                          {year}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
                 {errors.vehicule_annee && (
                   <p className="text-red-400 text-xs">{errors.vehicule_annee.message}</p>
                 )}

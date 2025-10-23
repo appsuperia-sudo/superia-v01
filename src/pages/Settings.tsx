@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import packageJson from "../../package.json";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,14 +32,17 @@ import {
   HelpCircle,
   Mail,
   Phone,
-  DollarSign
+  DollarSign,
+  LogOut
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import ApiMonitoringDashboard from "@/components/ApiMonitoringDashboard";
 import { PermissionsManager } from "@/components/PermissionsManager";
 
 export default function Settings() {
   const { toast } = useToast();
+  const { user, signOut } = useAuth();
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('superia_theme');
     return saved || "dark";
@@ -115,6 +119,20 @@ export default function Settings() {
     });
   };
 
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      console.log('✅ Déconnexion réussie');
+    } catch (error) {
+      console.error('❌ Erreur déconnexion:', error);
+      toast({
+        title: "❌ Erreur",
+        description: "Impossible de se déconnecter",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleExportData = (format: 'json' | 'csv') => {
     console.log(`📥 Export données ${format.toUpperCase()}`);
     toast({
@@ -183,21 +201,23 @@ export default function Settings() {
           </div>
         </div>
         <Badge className="bg-green-500/20 text-green-400 border-green-500/50">
-          v1.1.0
+          v{packageJson.version}
         </Badge>
       </div>
 
       <Tabs defaultValue="profil" className="space-y-6">
-        <TabsList className="bg-slate-800 border border-slate-600 grid grid-cols-2 md:grid-cols-8">
-          <TabsTrigger value="profil">👤 Profil</TabsTrigger>
-          <TabsTrigger value="notifications">🔔 Alertes</TabsTrigger>
-          <TabsTrigger value="facturation">💰 Facturation</TabsTrigger>
-          <TabsTrigger value="api">💸 API Budget</TabsTrigger>
-          <TabsTrigger value="permissions">🔐 Permissions</TabsTrigger>
-          <TabsTrigger value="apparence">🎨 Apparence</TabsTrigger>
-          <TabsTrigger value="donnees">📊 Données</TabsTrigger>
-          <TabsTrigger value="avance">⚙️ Avancé</TabsTrigger>
-        </TabsList>
+        <div className="overflow-x-auto pb-2 -mx-4 px-4">
+          <TabsList className="bg-slate-800 border border-slate-600 inline-flex w-auto min-w-full gap-1">
+            <TabsTrigger value="profil" className="whitespace-nowrap">👤 Profil</TabsTrigger>
+            <TabsTrigger value="notifications" className="whitespace-nowrap">🔔 Alertes</TabsTrigger>
+            <TabsTrigger value="facturation" className="whitespace-nowrap">💰 Facturation</TabsTrigger>
+            <TabsTrigger value="api" className="whitespace-nowrap">💸 API Budget</TabsTrigger>
+            <TabsTrigger value="permissions" className="whitespace-nowrap">🔐 Permissions</TabsTrigger>
+            <TabsTrigger value="apparence" className="whitespace-nowrap">🎨 Apparence</TabsTrigger>
+            <TabsTrigger value="donnees" className="whitespace-nowrap">📊 Données</TabsTrigger>
+            <TabsTrigger value="avance" className="whitespace-nowrap">⚙️ Avancé</TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* TAB PROFIL */}
         <TabsContent value="profil" className="space-y-4">
@@ -212,6 +232,24 @@ export default function Settings() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Compte connecté */}
+              <div className="p-4 bg-slate-900/50 border border-slate-600 rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className="h-12 w-12 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 flex items-center justify-center">
+                    <span className="text-white font-bold text-lg">
+                      {user?.email?.charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-xs text-slate-400">Compte connecté</p>
+                    <p className="text-sm text-slate-200 font-medium">{user?.email}</p>
+                  </div>
+                  <Badge variant="outline" className="border-green-500/30 text-green-400">
+                    Actif
+                  </Badge>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-slate-300">Nom</Label>
@@ -291,13 +329,23 @@ export default function Settings() {
                 />
               </div>
 
-              <Button
-                onClick={handleSaveProfile}
-                className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
-              >
-                <Save size={18} className="mr-2" />
-                Sauvegarder le profil
-              </Button>
+              <div className="grid grid-cols-2 gap-4">
+                <Button
+                  onClick={handleSaveProfile}
+                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
+                >
+                  <Save size={18} className="mr-2" />
+                  Sauvegarder
+                </Button>
+                <Button
+                  onClick={handleSignOut}
+                  variant="outline"
+                  className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 hover:border-red-400"
+                >
+                  <LogOut size={18} className="mr-2" />
+                  Se déconnecter
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -817,7 +865,7 @@ export default function Settings() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-slate-300 font-medium">
-                SUPERIA v1.1.0 - Gestion COM2000 Stellantis
+                SUPERIA v{packageJson.version} - Gestion COM2000 Stellantis
               </p>
               <p className="text-xs text-slate-400 mt-1">
                 🔧 Développé pour les artisans électroniques automobiles

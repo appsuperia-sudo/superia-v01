@@ -21,7 +21,7 @@ export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
   console.log('🔍 GlobalSearch - Query:', searchQuery);
 
   // Filtrer clients
-  const filteredClients = (allClients || [])
+  const filteredClients = (Array.isArray(allClients) ? allClients : [])
     .filter(client => {
       if (!searchQuery) return false;
       const query = searchQuery.toLowerCase();
@@ -38,7 +38,7 @@ export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
     .slice(0, 5); // Top 5 résultats
 
   // Filtrer interventions
-  const filteredInterventions = (allInterventions || [])
+  const filteredInterventions = (Array.isArray(allInterventions) ? allInterventions : [])
     .filter(intervention => {
       if (!searchQuery) return false;
       const query = searchQuery.toLowerCase();

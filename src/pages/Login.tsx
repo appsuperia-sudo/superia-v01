@@ -4,13 +4,29 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Loader2, Lock, Mail } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Reset password
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [isResetLoading, setIsResetLoading] = useState(false);
+
   const { signIn } = useAuth();
   const navigate = useNavigate();
 
@@ -26,6 +42,44 @@ export default function Login() {
       setError(err.message || 'Erreur de connexion');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  /**
+   * Gérer réinitialisation mot de passe
+   */
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!resetEmail) {
+      toast.error('Veuillez saisir votre email');
+      return;
+    }
+
+    setIsResetLoading(true);
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+
+      if (error) throw error;
+
+      toast.success('📧 Email envoyé', {
+        description: 'Vérifiez votre boîte mail pour réinitialiser votre mot de passe',
+      });
+
+      setIsResetDialogOpen(false);
+      setResetEmail('');
+
+      console.log('✅ Email de réinitialisation envoyé à:', resetEmail);
+    } catch (error: any) {
+      console.error('❌ Erreur reset password:', error);
+      toast.error('Erreur envoi email', {
+        description: error.message || 'Une erreur est survenue',
+      });
+    } finally {
+      setIsResetLoading(false);
     }
   };
 
@@ -96,6 +150,72 @@ export default function Login() {
               )}
             </Button>
           </form>
+
+          {/* Lien "Mot de passe oublié" */}
+          <div className="mt-4 text-center">
+            <Dialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
+              <DialogTrigger asChild>
+                <button
+                  type="button"
+                  className="text-sm text-blue-400 hover:text-blue-300 transition-colors"
+                >
+                  Mot de passe oublié ?
+                </button>
+              </DialogTrigger>
+              <DialogContent className="bg-slate-800 border-slate-700">
+                <DialogHeader>
+                  <DialogTitle className="text-white">Réinitialiser le mot de passe</DialogTitle>
+                  <DialogDescription className="text-slate-400">
+                    Saisissez votre email pour recevoir un lien de réinitialisation
+                  </DialogDescription>
+                </DialogHeader>
+
+                <form onSubmit={handleResetPassword} className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-300">Email</label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                      <Input
+                        type="email"
+                        placeholder="johann@superia.com"
+                        value={resetEmail}
+                        onChange={(e) => setResetEmail(e.target.value)}
+                        className="pl-10 bg-slate-700 border-slate-600 text-white"
+                        required
+                        disabled={isResetLoading}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1 bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
+                      onClick={() => setIsResetDialogOpen(false)}
+                      disabled={isResetLoading}
+                    >
+                      Annuler
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="flex-1 bg-gradient-to-r from-blue-500 to-emerald-500 hover:from-blue-600 hover:to-emerald-600"
+                      disabled={isResetLoading}
+                    >
+                      {isResetLoading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Envoi...
+                        </>
+                      ) : (
+                        'Envoyer'
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
 
           <div className="mt-6 text-center text-sm text-slate-400">
             <p>🔒 Connexion sécurisée Supabase Auth</p>

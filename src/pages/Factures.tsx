@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, lazy, Suspense } from "react";
-import { Plus, Search, Euro, Clock, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { Plus, Search, Euro, Clock, CheckCircle, AlertCircle, Loader2, FileDown } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { FactureFormModal } from "@/components/FactureFormModal";
 import { useFactures, useFacturesStats, useMarkOverdueFactures } from "@/hooks/useFactures";
 import type { Facture } from "@/services/factureService";
+import { pdfExportService, type FactureData as FactureExportData } from "@/services/pdfExportService";
 
 const SmartInvoiceGenerator = lazy(() => import("@/components/SmartInvoiceGenerator"));
 
@@ -31,10 +32,13 @@ export default function Factures() {
 
   // Filtrage
   const filteredFactures = useMemo(() => {
-    if (!searchTerm) return factures;
+    // Protection: factures doit être un array
+    const safeFactures = Array.isArray(factures) ? factures : [];
+
+    if (!searchTerm) return safeFactures;
 
     const term = searchTerm.toLowerCase();
-    return factures.filter((facture: any) => {
+    return safeFactures.filter((facture: any) => {
       const clientName = facture.client ? `${facture.client.nom} ${facture.client.prenom}` : '';
       return (
         facture.numero_facture.toLowerCase().includes(term) ||
@@ -42,6 +46,64 @@ export default function Factures() {
       );
     });
   }, [factures, searchTerm]);
+
+  const handleExportPDF = async (facture: Facture) => {
+    console.log('📄 Export PDF pour facture:', facture.numero_facture);
+    toast({
+      title: 'Génération du PDF en cours...',
+      description: 'Veuillez patienter.',
+    });
+
+    try {
+      const factureData: FactureExportData = {
+        numero: facture.numero_facture,
+        date_emission: facture.date_emission,
+        date_echeance: facture.date_echeance,
+        client: {
+          nom: facture.client.nom,
+          prenom: facture.client.prenom,
+          adresse: facture.client.adresse,
+          ville: facture.client.ville,
+          code_postal: facture.client.code_postal,
+          telephone: facture.client.telephone,
+          email: facture.client.email,
+        },
+        intervention: {
+          numero_reference: facture.intervention.id,
+          vehicule_marque: facture.intervention.vehicule.marque,
+          vehicule_modele: facture.intervention.vehicule.modele,
+          immatriculation: facture.intervention.vehicule.immatriculation,
+          pannes: facture.intervention.pannes,
+          date_intervention: facture.intervention.date_intervention,
+        },
+        items: facture.items,
+        totaux: {
+          ht: facture.montant_ht,
+          tva: facture.montant_ttc - facture.montant_ht,
+          tva_taux: facture.taux_tva,
+          ttc: facture.montant_ttc,
+        },
+        paiement: {
+          statut: facture.statut,
+          montant_regle: facture.montant_paye,
+        },
+        notes: facture.notes,
+      };
+
+      const filePath = await pdfExportService.generateFacture(factureData);
+      toast({
+        title: '✅ PDF généré avec succès !',
+        description: `Le fichier a été sauvegardé ici : ${filePath}`,
+      });
+    } catch (error: any) {
+      console.error('❌ Erreur lors de la génération du PDF:', error);
+      toast({
+        title: '❌ Erreur de génération PDF',
+        description: error.message || 'Une erreur est survenue.',
+        variant: 'destructive',
+      });
+    }
+  };
 
   const getStatusBadge = (statut: Facture["statut"]) => {
     const config = {
@@ -268,16 +330,13 @@ export default function Factures() {
                     size="sm"
                     onClick={(e) => {
                       e.stopPropagation();
-                      console.log('👁️ Voir facture:', facture.numero_facture);
-                      toast({
-                        title: `👁️ Facture ${facture.numero_facture}`,
-                        description: `Génération PDF bientôt disponible !`,
-                      });
+                      handleExportPDF(facture);
                     }}
                     variant="outline"
                     className="flex-1"
                   >
-                    Voir
+                    <FileDown size={16} className="mr-2" />
+                    Exporter PDF
                   </Button>
                   <Button
                     size="sm"
