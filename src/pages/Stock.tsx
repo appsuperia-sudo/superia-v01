@@ -1,5 +1,5 @@
 import { useState, useMemo, lazy, Suspense } from "react";
-import { Package, Plus, Search, AlertTriangle, Loader2, Filter, X, History, ChevronDown } from "lucide-react";
+import { Package, Plus, Search, AlertTriangle, Loader2, Filter, X, History, ChevronDown, ScanLine, ScanText } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/ui/stat-card";
 import { useToast } from "@/hooks/use-toast";
 import { useStock, useStockStats } from "@/hooks/useStock";
+import { cameraService } from "@/services/cameraService";
 import {
   Select,
   SelectContent,
@@ -21,6 +22,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { StockHistoryModal } from "@/components/StockHistoryModal";
+import { OCRScanModal } from "@/components/OCRScanModal";
+import { OCRScanResult } from "@/services/ocrService";
 
 const StockAIOptimizer = lazy(() => import("@/components/StockAIOptimizer"));
 
@@ -36,25 +39,48 @@ export default function Stock() {
   const [sortBy, setSortBy] = useState<SortBy>("nom");
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedPiece, setSelectedPiece] = useState<{ id: string; nom: string } | null>(null);
+  const [ocrModalOpen, setOcrModalOpen] = useState(false);
   const { toast } = useToast();
 
-  // Récupération données Supabase
   const { data: stockItems = [], isLoading, error } = useStock();
   const { data: stats } = useStockStats();
 
-  // Extraire catégories uniques
   const categories = useMemo(() => {
     const safeItems = Array.isArray(stockItems) ? stockItems : [];
     const cats = new Set(safeItems.map(item => item.categorie).filter(Boolean));
     return Array.from(cats).sort();
   }, [stockItems]);
 
-  // Filtrage et tri côté client
+  const handleScanBarcode = async () => {
+    const result = await cameraService.scanBarcode();
+    if (result && result.barcode) {
+      toast({
+        title: "Code-barres scanné",
+        description: result.barcode,
+      });
+      setSearchTerm(result.barcode);
+    } else {
+      toast({
+        title: "Aucun code-barres détecté",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleOCRTextDetected = (text: string, scanResult: OCRScanResult) => {
+    console.log('[Stock] OCR détecté:', text);
+    // Extraire le premier mot ou la première ligne pour la recherche
+    const firstLine = text.split('\n')[0].trim();
+    setSearchTerm(firstLine);
+    toast({
+      title: "✅ Texte extrait",
+      description: `Recherche: "${firstLine}"`,
+    });
+  };
+
   const filteredStock = useMemo(() => {
-    // Protection: stockItems doit être un array
     let filtered = Array.isArray(stockItems) ? stockItems : [];
 
-    // Filtre recherche texte
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
       filtered = filtered.filter(item =>
@@ -65,7 +91,6 @@ export default function Stock() {
       );
     }
 
-    // Filtre statut stock
     if (statusFilter !== "all") {
       filtered = filtered.filter(item => {
         if (statusFilter === "rupture") return item.stock_actuel === 0;
@@ -75,26 +100,23 @@ export default function Stock() {
       });
     }
 
-    // Filtre catégorie
     if (categoryFilter !== "all") {
       filtered = filtered.filter(item => item.categorie === categoryFilter);
     }
 
-    // Tri
     const sorted = [...filtered].sort((a, b) => {
       switch (sortBy) {
         case "nom":
           return a.nom.localeCompare(b.nom);
         case "quantite":
-          return b.stock_actuel - a.stock_actuel; // Descendant
+          return b.stock_actuel - a.stock_actuel;
         case "valeur":
-          return (b.stock_actuel * b.prix_vente) - (a.stock_actuel * a.prix_vente); // Descendant
+          return (b.stock_actuel * b.prix_vente) - (a.stock_actuel * a.prix_vente);
         case "statut":
-          // Priorité: rupture > faible > ok
           const getStatusPriority = (item: typeof a) => {
-            if (item.stock_actuel === 0) return 0; // Rupture
-            if (item.stock_actuel <= item.stock_minimum) return 1; // Faible
-            return 2; // OK
+            if (item.stock_actuel === 0) return 0;
+            if (item.stock_actuel <= item.stock_minimum) return 1;
+            return 2;
           };
           return getStatusPriority(a) - getStatusPriority(b);
         default:
@@ -105,7 +127,6 @@ export default function Stock() {
     return sorted;
   }, [stockItems, searchTerm, statusFilter, categoryFilter, sortBy]);
 
-  // Stats calculées localement si pas de stats serveur
   const totalItems = stats?.total_quantite ?? stockItems.reduce((sum, item) => sum + item.stock_actuel, 0);
   const lowStockItems = stats?.pieces_alerte ?? stockItems.filter(item => item.stock_actuel <= item.stock_minimum).length;
   const totalValue = stats?.valeur_stock_vente ?? stockItems.reduce((sum, item) => sum + (item.stock_actuel * item.prix_vente), 0);
@@ -132,7 +153,6 @@ export default function Stock() {
 
   return (
     <div className="p-4 space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
@@ -152,9 +172,22 @@ export default function Stock() {
             🤖 AI Optimizer
           </Button>
           <Button
+            onClick={handleScanBarcode}
+            variant="outline"
+          >
+            <ScanLine size={16} className="mr-2" />
+            Code-barres
+          </Button>
+          <Button
+            onClick={() => setOcrModalOpen(true)}
+            variant="outline"
+          >
+            <ScanText size={16} className="mr-2" />
+            Scanner texte (OCR)
+          </Button>
+          <Button
             onClick={() => {
               console.log('➕ OUVERTURE formulaire ajout article');
-              // TODO: Ouvrir dialog formulaire ajout pièce
               toast({
                 title: "📦 Formulaire ajout",
                 description: "Création d'un dialog formulaire dans la prochaine étape. Actuellement vous pouvez ajouter via console SQL ou script.",
@@ -168,7 +201,6 @@ export default function Stock() {
         </div>
       </div>
 
-      {/* 🤖 AI Stock Optimizer */}
       {showAIOptimizer && stockItems.length > 0 && (
         <Suspense fallback={
           <Card className="bg-gradient-to-br from-purple-900/20 to-blue-900/20 border-purple-500/50">
@@ -182,7 +214,6 @@ export default function Stock() {
         </Suspense>
       )}
 
-      {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <StatCard
           title="📊 Total Articles"
@@ -204,10 +235,8 @@ export default function Stock() {
         />
       </div>
 
-      {/* Search & Filters */}
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
         <CardContent className="p-4 space-y-4">
-          {/* Recherche */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={16} />
             <Input
@@ -218,7 +247,6 @@ export default function Stock() {
             />
           </div>
 
-          {/* Filtres */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as StockStatusFilter)}>
               <SelectTrigger className="bg-background/50">
@@ -257,7 +285,6 @@ export default function Stock() {
             </Select>
           </div>
 
-          {/* Bouton reset filtres */}
           {(searchTerm || statusFilter !== "all" || categoryFilter !== "all" || sortBy !== "nom") && (
             <div className="flex justify-end">
               <Button
@@ -277,7 +304,6 @@ export default function Stock() {
             </div>
           )}
 
-          {/* Indicateur filtres actifs */}
           {(statusFilter !== "all" || categoryFilter !== "all") && (
             <div className="flex flex-wrap gap-2 pt-2 border-t border-border/50">
               <span className="text-xs text-muted-foreground">Filtres actifs:</span>
@@ -299,7 +325,6 @@ export default function Stock() {
         </CardContent>
       </Card>
 
-      {/* Loading State */}
       {isLoading && (
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
           <CardContent className="p-8 text-center">
@@ -309,7 +334,6 @@ export default function Stock() {
         </Card>
       )}
 
-      {/* Stock List - Accordion */}
       {!isLoading && filteredStock.length > 0 && (
         <Accordion type="multiple" className="space-y-2">
           {filteredStock.map((item) => {
@@ -324,7 +348,6 @@ export default function Stock() {
                 <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-card/40 transition-colors">
                   <div className="flex items-center justify-between w-full pr-4">
                     <div className="flex items-center gap-3 flex-1">
-                      {/* Icon */}
                       <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${
                         item.stock_actuel <= item.stock_minimum
                           ? 'bg-red-500/20 text-red-400'
@@ -335,7 +358,6 @@ export default function Stock() {
                         <Package size={20} />
                       </div>
 
-                      {/* Info principale */}
                       <div className="flex-1 text-left">
                         <h3 className="font-semibold text-white text-sm">{item.nom}</h3>
                         <p className="text-xs text-slate-400 mt-0.5">
@@ -345,7 +367,6 @@ export default function Stock() {
                       </div>
                     </div>
 
-                    {/* Badge status */}
                     <Badge variant={stockStatus.variant} className="flex items-center gap-1 ml-2">
                       {item.stock_actuel <= item.stock_minimum && <AlertTriangle size={12} />}
                       {stockStatus.status}
@@ -354,7 +375,6 @@ export default function Stock() {
                 </AccordionTrigger>
 
                 <AccordionContent className="px-4 pb-4 pt-2">
-                  {/* Grid détails */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
                     <div className="p-3 bg-slate-800/50 rounded-lg">
                       <p className="text-slate-400 text-xs mb-1">Quantité</p>
@@ -382,7 +402,6 @@ export default function Stock() {
                     </div>
                   </div>
 
-                  {/* Infos supplémentaires */}
                   {(item.fournisseur || item.reference || item.emplacement) && (
                     <div className="space-y-2 text-sm mb-4">
                       {item.fournisseur && (
@@ -406,7 +425,6 @@ export default function Stock() {
                     </div>
                   )}
 
-                  {/* Description */}
                   {item.description && (
                     <div className="p-3 bg-slate-800/30 rounded-lg border border-slate-700/50 mb-4">
                       <p className="text-xs text-slate-400 mb-1">Description</p>
@@ -414,7 +432,6 @@ export default function Stock() {
                     </div>
                   )}
 
-                  {/* Actions */}
                   <div className="flex items-center justify-between pt-3 border-t border-slate-700/50">
                     <p className="text-xs text-slate-500">
                       Mis à jour le {new Date(item.updated_at).toLocaleDateString('fr-FR', {
@@ -444,7 +461,6 @@ export default function Stock() {
         </Accordion>
       )}
 
-      {/* Empty State */}
       {!isLoading && filteredStock.length === 0 && (
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
           <CardContent className="p-8 text-center">
@@ -459,12 +475,21 @@ export default function Stock() {
         </Card>
       )}
 
-      {/* Modal historique stock */}
       <StockHistoryModal
         open={historyModalOpen}
         onOpenChange={setHistoryModalOpen}
         pieceId={selectedPiece?.id || null}
         pieceNom={selectedPiece?.nom || ''}
+      />
+
+      <OCRScanModal
+        open={ocrModalOpen}
+        onOpenChange={setOcrModalOpen}
+        onTextDetected={handleOCRTextDetected}
+        metadata={{
+          documentType: 'autre',
+          description: 'Scan stock - recherche référence pièce'
+        }}
       />
     </div>
   );

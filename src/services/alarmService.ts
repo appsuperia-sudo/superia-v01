@@ -14,7 +14,7 @@ import { supabase } from '@/lib/supabase';
 
 export interface AlarmRecord {
   id: string;
-  type: 'rdv' | 'sms' | 'colis' | 'facture';
+  type: 'rdv' | 'sms' | 'colis' | 'facture' | 'backup';
   title: string;
   message: string;
   timestamp: number;
@@ -471,6 +471,7 @@ class AlarmService {
         sms: all.filter(a => a.type === 'sms').length,
         colis: all.filter(a => a.type === 'colis').length,
         facture: all.filter(a => a.type === 'facture').length,
+        backup: all.filter(a => a.type === 'backup').length,
       },
     };
 

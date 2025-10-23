@@ -10,6 +10,7 @@
 
 import { Camera, CameraResultType, CameraSource, Photo } from '@capacitor/camera';
 import { Capacitor } from '@capacitor/core';
+import { BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
 
 export interface PhotoMetadata {
   id: string;
@@ -25,7 +26,7 @@ export interface PhotoMetadata {
 
 export interface ScanResult {
   barcode: string;
-  format: 'COLISSIMO' | 'QR_CODE' | 'EAN_13' | 'CODE_128' | 'UNKNOWN';
+  format: string;
   timestamp: number;
 }
 
@@ -73,9 +74,6 @@ class CameraService {
   // PHOTOS
   // ===========================
 
-  /**
-   * Prendre une photo
-   */
   async takePhoto(
     clientId: string,
     clientNom: string,
@@ -83,7 +81,6 @@ class CameraService {
     description?: string
   ): Promise<PhotoMetadata | null> {
     try {
-      // Vérifier permission
       const hasPermission = await this.checkPermissions();
       if (!hasPermission) {
         const granted = await this.requestPermissions();
@@ -92,7 +89,6 @@ class CameraService {
         }
       }
 
-      // Prendre photo
       const photo = await Camera.getPhoto({
         quality: 90,
         allowEditing: false,
@@ -101,7 +97,6 @@ class CameraService {
         saveToGallery: true,
       });
 
-      // Créer métadonnées
       const metadata: PhotoMetadata = {
         id: `photo-${Date.now()}`,
         clientId,
@@ -113,11 +108,8 @@ class CameraService {
         localPath: photo.path,
       };
 
-      // Sauvegarder
       await this.savePhoto(metadata);
-
       console.log('[CameraService] ✅ Photo prise:', metadata.id);
-
       return metadata;
     } catch (error) {
       console.error('[CameraService] Error taking photo:', error);
@@ -125,9 +117,6 @@ class CameraService {
     }
   }
 
-  /**
-   * Choisir photo depuis galerie
-   */
   async pickPhotoFromGallery(
     clientId: string,
     clientNom: string,
@@ -154,9 +143,7 @@ class CameraService {
       };
 
       await this.savePhoto(metadata);
-
       console.log('[CameraService] ✅ Photo sélectionnée:', metadata.id);
-
       return metadata;
     } catch (error) {
       console.error('[CameraService] Error picking photo:', error);
@@ -164,66 +151,31 @@ class CameraService {
     }
   }
 
-  /**
-   * Sauvegarder photo
-   */
   private async savePhoto(metadata: PhotoMetadata) {
-    // Récupérer photos existantes du client
     const clientPhotos = this.photos.get(metadata.clientId) || [];
-
-    // Ajouter nouvelle photo
     clientPhotos.push(metadata);
     this.photos.set(metadata.clientId, clientPhotos);
-
-    // Sauvegarder dans localStorage (sans base64 pour économiser espace)
-    const toSave = clientPhotos.map(p => ({
-      ...p,
-      base64: undefined // Ne pas sauvegarder base64 dans localStorage
-    }));
-
-    localStorage.setItem(
-      `superia_photos_${metadata.clientId}`,
-      JSON.stringify(toSave)
-    );
-
-    // TODO: Upload vers Google Drive
-    // await this.uploadToCloud(metadata);
-
+    const toSave = clientPhotos.map(p => ({ ...p, base64: undefined }));
+    localStorage.setItem(`superia_photos_${metadata.clientId}`, JSON.stringify(toSave));
     console.log('[CameraService] Photo sauvegardée:', metadata.id);
   }
 
-  /**
-   * Récupérer photos d'un client
-   */
   getClientPhotos(clientId: string): PhotoMetadata[] {
     return this.photos.get(clientId) || [];
   }
 
-  /**
-   * Récupérer photo par ID
-   */
   getPhotoById(clientId: string, photoId: string): PhotoMetadata | null {
     const clientPhotos = this.getClientPhotos(clientId);
     return clientPhotos.find(p => p.id === photoId) || null;
   }
 
-  /**
-   * Supprimer une photo
-   */
   async deletePhoto(clientId: string, photoId: string): Promise<boolean> {
     try {
       const clientPhotos = this.photos.get(clientId) || [];
       const filtered = clientPhotos.filter(p => p.id !== photoId);
-
       this.photos.set(clientId, filtered);
-
-      localStorage.setItem(
-        `superia_photos_${clientId}`,
-        JSON.stringify(filtered)
-      );
-
+      localStorage.setItem(`superia_photos_${clientId}`, JSON.stringify(filtered));
       console.log('[CameraService] ✅ Photo supprimée:', photoId);
-
       return true;
     } catch (error) {
       console.error('[CameraService] Error deleting photo:', error);
@@ -231,95 +183,72 @@ class CameraService {
     }
   }
 
-  /**
-   * Charger photos depuis localStorage
-   */
   private loadPhotos() {
     try {
-      // Charger toutes les clés qui commencent par "superia_photos_"
-      const keys = Object.keys(localStorage).filter(k =>
-        k.startsWith('superia_photos_')
-      );
-
+      const keys = Object.keys(localStorage).filter(k => k.startsWith('superia_photos_'));
       for (const key of keys) {
         const clientId = key.replace('superia_photos_', '');
         const data = localStorage.getItem(key);
-
         if (data) {
           const photos: PhotoMetadata[] = JSON.parse(data);
           this.photos.set(clientId, photos);
         }
       }
-
       console.log('[CameraService] Photos chargées pour', this.photos.size, 'clients');
     } catch (error) {
       console.error('[CameraService] Error loading photos:', error);
     }
   }
 
-  /**
-   * Récupérer statistiques photos
-   */
-  getPhotosStats(): {
-    total: number;
-    byType: Record<PhotoMetadata['type'], number>;
-    byClient: number;
-  } {
+  getPhotosStats(): { total: number; byType: Record<PhotoMetadata['type'], number>; byClient: number; } {
     let total = 0;
-    const byType: Record<string, number> = {
-      attestation: 0,
-      colis: 0,
-      piece: 0,
-      diagnostic: 0,
-    };
-
+    const byType: Record<string, number> = { attestation: 0, colis: 0, piece: 0, diagnostic: 0 };
     for (const clientPhotos of this.photos.values()) {
       total += clientPhotos.length;
-
       for (const photo of clientPhotos) {
         byType[photo.type] = (byType[photo.type] || 0) + 1;
       }
     }
-
-    return {
-      total,
-      byType: byType as any,
-      byClient: this.photos.size,
-    };
+    return { total, byType: byType as any, byClient: this.photos.size };
   }
 
   // ===========================
   // SCAN CODES-BARRES
   // ===========================
 
-  /**
-   * Scanner un code-barres
-   *
-   * NOTE: Pour l'instant, prend une photo et simule le scan.
-   * Une vraie implémentation nécessiterait ML Kit ou un plugin dédié.
-   */
   async scanBarcode(): Promise<ScanResult | null> {
+    if (!this.isNative) {
+      console.warn('Le scan de code-barres n\'est disponible que sur mobile. Retour d\'un code-barres de test.');
+      return {
+        barcode: '6A12345678901',
+        format: 'CODE_128',
+        timestamp: Date.now(),
+      };
+    }
     try {
-      console.log('[CameraService] 📸 Scan code-barres...');
+      console.log('[CameraService] 📸 Demande de permission pour le scan...');
+      const { camera } = await BarcodeScanner.requestPermissions();
+      if (camera !== 'granted') {
+        throw new Error('Permission de la caméra refusée pour le scan de code-barres.');
+      }
 
-      // Pour l'instant, on prend une photo
-      const photo = await Camera.getPhoto({
-        quality: 100,
-        allowEditing: false,
-        resultType: CameraResultType.Base64,
-        source: CameraSource.Camera,
-      });
+      console.log('[CameraService] 📸 Scan de code-barres en cours...');
+      const { barcodes } = await BarcodeScanner.scan();
 
-      // TODO: Implémenter vraie détection avec ML Kit
-      // Pour l'instant, simulation
+      if (barcodes.length === 0) {
+        console.log('[CameraService] Aucun code-barres détecté.');
+        return null;
+      }
+
+      const barcode = barcodes[0];
 
       const result: ScanResult = {
-        barcode: this.simulateBarcodeDetection(),
-        format: 'COLISSIMO',
+        barcode: barcode.rawValue,
+        format: barcode.format,
         timestamp: Date.now(),
       };
 
-      console.log('[CameraService] ✅ Code-barres scanné:', result.barcode);
+      console.log('[CameraService] ✅ Code-barres scanné:', result);
 
       return result;
     } catch (error) {
@@ -329,39 +258,18 @@ class CameraService {
   }
 
   /**
-   * Simulation détection code-barres
-   * TODO: Remplacer par vraie détection ML Kit
-   */
-  private simulateBarcodeDetection(): string {
-    // Générer un faux numéro Colissimo (13 chiffres)
-    const prefix = '6A'; // Préfixe Colissimo
-    const random = Math.floor(Math.random() * 10000000000).toString().padStart(11, '0');
-    return prefix + random;
-  }
-
-  /**
    * Valider format code-barres Colissimo
    */
   validateColissimoBarcode(barcode: string): boolean {
-    // Format Colissimo: 13 caractères commençant par 6A ou 8Q
     const regex = /^(6A|8Q)\d{11}$/;
     return regex.test(barcode);
   }
 
-  /**
-   * Extraire infos depuis code Colissimo
-   */
-  parseColissimoBarcode(barcode: string): {
-    type: string;
-    number: string;
-    trackingUrl: string;
-  } | null {
+  parseColissimoBarcode(barcode: string): { type: string; number: string; trackingUrl: string; } | null {
     if (!this.validateColissimoBarcode(barcode)) {
       return null;
     }
-
     const type = barcode.startsWith('6A') ? 'Colissimo' : 'Colissimo Retour';
-
     return {
       type,
       number: barcode,
@@ -373,21 +281,11 @@ class CameraService {
   // CLOUD UPLOAD (TODO)
   // ===========================
 
-  /**
-   * Upload photo vers Google Drive
-   * TODO: Implémenter avec Google Drive API
-   */
   private async uploadToCloud(metadata: PhotoMetadata): Promise<string | null> {
     try {
       console.log('[CameraService] 📤 Upload vers cloud:', metadata.id);
-
-      // TODO: Implémenter upload Google Drive
-      // const cloudUrl = await googleDriveService.uploadPhoto(metadata);
-
       const cloudUrl = `https://drive.google.com/file/d/${metadata.id}`;
-
       metadata.cloudUrl = cloudUrl;
-
       return cloudUrl;
     } catch (error) {
       console.error('[CameraService] Error uploading to cloud:', error);
@@ -395,15 +293,10 @@ class CameraService {
     }
   }
 
-  /**
-   * Synchroniser toutes les photos vers cloud
-   */
   async syncAllToCloud(): Promise<{ uploaded: number; errors: number }> {
     console.log('[CameraService] 🔄 Sync toutes photos vers cloud...');
-
     let uploaded = 0;
     let errors = 0;
-
     for (const clientPhotos of this.photos.values()) {
       for (const photo of clientPhotos) {
         if (!photo.cloudUrl) {
@@ -413,9 +306,7 @@ class CameraService {
         }
       }
     }
-
     console.log('[CameraService] ✅ Sync terminée:', { uploaded, errors });
-
     return { uploaded, errors };
   }
 }

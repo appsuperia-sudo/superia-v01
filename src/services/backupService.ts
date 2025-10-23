@@ -124,15 +124,19 @@ class BackupService {
    * Planifier backup automatique quotidien
    */
   async scheduleAutoBackup(): Promise<void> {
+    if (!this.isNative) {
+      console.log('[BackupService] Auto-backup non supporté sur le web.');
+      return;
+    }
     if (!this.config.enabled) {
       console.log('[BackupService] Auto-backup désactivé');
+      await alarmService.cancelAlarmsFor('daily_backup', 'backup');
       return;
     }
 
     try {
-      // Annuler alarmes backup existantes
-      const existingAlarms = await alarmService.getAlarmsByType('rdv'); // Pas de type 'backup' pour l'instant
-      // TODO: Filtrer alarmes backup si on ajoute un type dédié
+      // Annuler alarmes backup existantes pour éviter les doublons
+      await alarmService.cancelAlarmsFor('daily_backup', 'backup');
 
       // Parser heure backup (ex: "19:30")
       const [hours, minutes] = this.config.autoBackupTime.split(':').map(Number);
@@ -149,11 +153,13 @@ class BackupService {
 
       console.log(`[BackupService] Prochain backup auto: ${nextBackup.toLocaleString()}`);
 
-      // Note: AlarmService n'a pas de type 'backup' pour l'instant
-      // On pourrait utiliser un setInterval ou une autre méthode
-      // Pour l'instant, on va utiliser un check manuel ou alarme custom
-
-      // TODO: Implémenter alarme récurrente quotidienne
+      await alarmService.scheduleAlarm({
+        type: 'backup',
+        relatedId: 'daily_backup',
+        title: 'Sauvegarde automatique',
+        message: 'La sauvegarde automatique de vos données va commencer.',
+        timestamp: nextBackup.getTime(),
+      });
 
     } catch (error) {
       console.error('[BackupService] Error scheduling auto backup:', error);
@@ -457,7 +463,6 @@ class BackupService {
     };
 
     // Upload Google Drive si configuré
-    // TODO: Vérifier auth Google Drive
     try {
       result.drive = await this.backupToDrive();
     } catch (error) {
@@ -466,6 +471,9 @@ class BackupService {
 
     // Nettoyer vieux backups
     await this.cleanupOldBackups();
+
+    // Re-planifier pour le jour suivant
+    await this.scheduleAutoBackup();
 
     return result;
   }
