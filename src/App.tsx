@@ -40,6 +40,7 @@ const VoiceAssistant = lazy(() => import("./pages/VoiceAssistant"));
 const ChurnPrevention = lazy(() => import("./pages/ChurnPrevention"));
 const ScanPiece = lazy(() => import("./pages/ScanPiece"));
 const UnifiedTestPage = lazy(() => import("./pages/UnifiedTestPage"));
+const Debug = lazy(() => import("./pages/Debug"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./pages/Login"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -229,6 +230,7 @@ const App = () => {
                           <Route path="churn-prevention" element={<ChurnPrevention />} />
                           <Route path="scan-piece" element={<ScanPiece />} />
                           <Route path="unified-test-page" element={<UnifiedTestPage />} />
+                          <Route path="debug" element={<Debug />} />
                           <Route path="settings" element={<Settings />} />
                         </Route>
 

@@ -28,7 +28,7 @@ const VENDOR_PATTERNS = [
   /pdf-vendor-.*\.js$/,
 ];
 
-// Installation - Cache assets statiques
+// Installation - Cache assets statiques avec gestion erreurs
 self.addEventListener('install', (event) => {
   console.log('[SW] Install - v' + CACHE_VERSION);
 
@@ -36,9 +36,25 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_STATIC)
       .then(cache => {
         console.log('[SW] Caching static assets');
-        return cache.addAll(STATIC_ASSETS);
+        // Cache chaque asset individuellement pour tolérer les erreurs
+        return Promise.allSettled(
+          STATIC_ASSETS.map(url =>
+            cache.add(url).catch(error => {
+              console.warn('[SW] Failed to cache:', url, error);
+              return null; // Continuer malgré l'erreur
+            })
+          )
+        );
       })
-      .then(() => self.skipWaiting()) // Activer immédiatement
+      .then(() => {
+        console.log('[SW] Install complete, activating...');
+        return self.skipWaiting(); // Activer immédiatement
+      })
+      .catch(error => {
+        console.error('[SW] Install failed:', error);
+        // Ne pas bloquer l'installation même en cas d'erreur
+        return self.skipWaiting();
+      })
   );
 });
 
