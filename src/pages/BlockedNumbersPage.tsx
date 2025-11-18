@@ -22,6 +22,7 @@ const BlockedNumbersPage = memo(() => {
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
   const [selectedNumber, setSelectedNumber] = useState<BlockedNumber | null>(null);
   const [callHistory, setCallHistory] = useState<BlockedCallLog[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
   // Form state
   const [formTelephone, setFormTelephone] = useState("");
@@ -88,6 +89,11 @@ const BlockedNumbersPage = memo(() => {
     };
   }, [blockedNumbers]);
 
+  // Computed: validation formulaire blocage
+  const isBlockFormInvalid = useMemo(() => {
+    return !formTelephone.trim() || !formRaison.trim();
+  }, [formTelephone, formRaison]);
+
   // Handlers
   const handleBlockNumber = useCallback(() => {
     if (!formTelephone || !formRaison) {
@@ -121,11 +127,23 @@ const BlockedNumbersPage = memo(() => {
   }, [selectedNumber, unblockNumber]);
 
   const handleViewHistory = useCallback(async (number: BlockedNumber) => {
-    setSelectedNumber(number);
-    const history = await getBlockedCallsHistory(number.telephone);
-    setCallHistory(history);
-    setHistoryDialogOpen(true);
-  }, [getBlockedCallsHistory]);
+    try {
+      setIsLoadingHistory(true);
+      setSelectedNumber(number);
+      const history = await getBlockedCallsHistory(number.telephone);
+      setCallHistory(history);
+      setHistoryDialogOpen(true);
+    } catch (error) {
+      console.error('❌ Erreur chargement historique:', error);
+      toast({
+        title: "❌ Erreur",
+        description: "Impossible de charger l'historique des appels",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }, [getBlockedCallsHistory, toast]);
 
   const handleExportCSV = useCallback(() => {
     const csv = [
@@ -197,10 +215,11 @@ const BlockedNumbersPage = memo(() => {
             variant="outline"
             size="sm"
             onClick={handleExportCSV}
-            className="bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600"
+            disabled={filteredNumbers.length === 0}
+            className="bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600 disabled:opacity-50"
           >
             <Download size={16} className="mr-1" />
-            Export CSV
+            Export CSV ({filteredNumbers.length})
           </Button>
           <Button
             onClick={() => setBlockDialogOpen(true)}
@@ -299,9 +318,10 @@ const BlockedNumbersPage = memo(() => {
                       variant="outline"
                       size="sm"
                       onClick={() => handleViewHistory(number)}
-                      className="bg-slate-700 border-slate-600 hover:bg-slate-600"
+                      disabled={isLoadingHistory}
+                      className="bg-slate-700 border-slate-600 hover:bg-slate-600 disabled:opacity-50"
                     >
-                      <Eye size={16} />
+                      {isLoadingHistory ? <Loader2 className="animate-spin" size={16} /> : <Eye size={16} />}
                     </Button>
                     <Button
                       variant="destructive"
@@ -372,8 +392,8 @@ const BlockedNumbersPage = memo(() => {
             </Button>
             <Button
               onClick={handleBlockNumber}
-              disabled={isBlockingNumber}
-              className="bg-red-600 hover:bg-red-700"
+              disabled={isBlockingNumber || isBlockFormInvalid}
+              className="bg-red-600 hover:bg-red-700 disabled:opacity-50"
             >
               {isBlockingNumber ? <Loader2 className="animate-spin" /> : "Bloquer"}
             </Button>

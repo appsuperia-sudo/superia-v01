@@ -349,19 +349,21 @@ const Clients = memo(() => {
             onClick={handleOpenImportModal}
             variant="outline"
             size="sm"
-            className="border-slate-600 text-slate-300 hover:bg-slate-700"
+            disabled={isImporting}
+            className="border-slate-600 text-slate-300 hover:bg-slate-700 disabled:opacity-50"
           >
-            <Smartphone size={16} className="md:mr-2" />
+            {isImporting ? <Loader2 className="animate-spin" size={16} className="md:mr-2" /> : <Smartphone size={16} className="md:mr-2" />}
             <span className="hidden md:inline">Import</span>
           </Button>
           <Button
-            onClick={handleExportCSV}
+            onClick={handleExportExcel}
             variant="outline"
             size="sm"
-            className="hidden sm:flex border-slate-600 text-slate-300 hover:bg-slate-700"
+            disabled={clients.length === 0}
+            className="hidden sm:flex border-slate-600 text-slate-300 hover:bg-slate-700 disabled:opacity-50"
           >
             <Download size={16} className="md:mr-2" />
-            <span className="hidden md:inline">Export</span>
+            <span className="hidden md:inline">Export ({clients.length})</span>
           </Button>
           <Button
             onClick={handleCreateClient}
@@ -666,10 +668,10 @@ const Clients = memo(() => {
             variant="outline"
             size="sm"
             onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
+            disabled={currentPage === 1 || isLoading}
             className="bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600 disabled:opacity-50"
           >
-            <ChevronLeft size={16} className="mr-1" />
+            {isLoading ? <Loader2 className="animate-spin" size={16} className="mr-1" /> : <ChevronLeft size={16} className="mr-1" />}
             Précédent
           </Button>
 
@@ -681,11 +683,11 @@ const Clients = memo(() => {
             variant="outline"
             size="sm"
             onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
+            disabled={currentPage === totalPages || isLoading}
             className="bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600 disabled:opacity-50"
           >
             Suivant
-            <ChevronRight size={16} className="ml-1" />
+            {isLoading ? <Loader2 className="animate-spin" size={16} className="ml-1" /> : <ChevronRight size={16} className="ml-1" />}
           </Button>
         </div>
       )}
