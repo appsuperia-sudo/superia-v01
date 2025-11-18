@@ -40,8 +40,7 @@ export interface BudgetAlert {
 
 // Coûts Perplexity par 1M tokens (estimation)
 const TOKEN_COSTS = {
-  'llama-3.1-sonar-large-128k-online': 0.001,
-  'llama-3.1-sonar-small-128k-online': 0.0002,
+      'sonar-large-online': 0.001,  'llama-3.1-sonar-small-128k-online': 0.0002,
   'llama-3.1-sonar-huge-128k-online': 0.005,
   'llama-3.1-70b-instruct': 0.001,
   'llama-3.1-8b-instruct': 0.0001,

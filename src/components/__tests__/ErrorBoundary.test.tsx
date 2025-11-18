@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ErrorBoundary, useErrorHandler } from '../ErrorBoundary';
+import { ErrorBoundary, useErrorHandler } from '../ui/error-boundary';
 
 // Component that throws an error
 const ThrowError = ({ error }: { error?: Error }) => {

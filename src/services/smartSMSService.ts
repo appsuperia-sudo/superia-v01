@@ -42,6 +42,23 @@ export interface SMSLearning {
   timestamp: Date;
 }
 
+export interface SMSLearning {
+  originalResponse: string;
+  modifiedResponse: string;
+  intent: string;
+  phoneNumber: string;
+  wasAccepted: boolean;
+  timestamp: Date;
+}
+
+export interface SMSStats {
+  total: number;
+  incoming: number;
+  outgoing: number;
+  byIntent: Record<string, number>;
+  byUrgency: Record<string, number>;
+}
+
 class SmartSMSService {
   private onSMSReceived: ((sms: IncomingSMS, analysis: SMSAnalysis) => void) | null = null;
   private learningHistory: SMSLearning[] = [];
@@ -366,16 +383,19 @@ Critères:
   ): Promise<string> {
     // Chercher réponses similaires modifiées par utilisateur
     const similarCases = this.learningHistory.filter(
-      (item) => item.intent === intent && item.wasAccepted
+      (item) =>
+        item.intent === intent &&
+        item.phoneNumber === phoneNumber && // Filtrer aussi par numéro pour plus de pertinence
+        item.wasAccepted &&
+        item.modifiedResponse !== item.originalResponse // Seulement si la réponse a été modifiée
     );
 
-    if (similarCases.length === 0) return originalResponse;
-
-    // Si utilisateur a systématiquement modifié ce type de réponse, appliquer le pattern
-    const modifications = similarCases.slice(0, 5);
-
-    // TODO: Analyse pattern de modifications (ex: ajout signature, ton plus formel, etc.)
-    // Pour l'instant, retourner réponse originale
+    if (similarCases.length > 0) {
+      // Utiliser la modification la plus récente comme suggestion
+      const mostRecentModification = similarCases[0];
+      console.log('📚 Apprentissage appliqué: suggestion basée sur modification précédente.');
+      return mostRecentModification.modifiedResponse;
+    }
 
     return originalResponse;
   }
@@ -490,6 +510,41 @@ Critères:
       console.error('[SmartSMS] Erreur check SMS capability:', error);
       return false;
     }
+  }
+
+  async getGlobalSmsStats(): Promise<SMSStats> {
+    const { data: smsMessages, error } = await supabase
+      .from('sms_history')
+      .select('direction, intent, urgency');
+
+    if (error) {
+      console.error('[SmartSMSService] Error fetching global SMS:', error);
+      throw new Error(error.message);
+    }
+
+    if (smsMessages.length === 0) {
+      return { total: 0, incoming: 0, outgoing: 0, byIntent: {}, byUrgency: {} };
+    }
+
+    const stats = {
+      total: smsMessages.length,
+      incoming: smsMessages.filter(sms => sms.direction === 'incoming').length,
+      outgoing: smsMessages.filter(sms => sms.direction === 'outgoing').length,
+      byIntent: smsMessages.reduce((acc, sms) => {
+        if (sms.direction === 'incoming' && sms.intent) {
+          acc[sms.intent] = (acc[sms.intent] || 0) + 1;
+        }
+        return acc;
+      }, {} as Record<string, number>),
+      byUrgency: smsMessages.reduce((acc, sms) => {
+        if (sms.direction === 'incoming' && sms.urgency) {
+          acc[sms.urgency] = (acc[sms.urgency] || 0) + 1;
+        }
+        return acc;
+      }, {} as Record<string, number>),
+    };
+
+    return stats;
   }
 }
 

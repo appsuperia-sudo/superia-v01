@@ -2,12 +2,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { clientService, type Client, type CreateClientData, type UpdateClientData } from '@/services';
 
 /**
- * Hook pour récupérer tous les clients
+ * Hook pour récupérer tous les clients avec filtres
  */
-export function useClients() {
+export function useClients(filters?: { continent?: string; isFrancophone?: boolean; riskLevel?: string }) {
   return useQuery({
-    queryKey: ['clients'],
-    queryFn: () => clientService.getAll(),
+    queryKey: ['clients', filters],
+    queryFn: () => clientService.getAll(filters),
     staleTime: 30000, // 30 secondes
   });
 }
@@ -67,12 +67,12 @@ export function useVIPClients(limit: number = 10) {
 }
 
 /**
- * Hook pour statistiques clients
+ * Hook pour statistiques clients avec filtres
  */
-export function useClientStats() {
+export function useClientStats(filters?: { continent?: string; isFrancophone?: boolean; riskLevel?: string }) {
   return useQuery({
-    queryKey: ['clients', 'stats'],
-    queryFn: () => clientService.getStats(),
+    queryKey: ['clients', 'stats', filters],
+    queryFn: () => clientService.getStats(filters),
     staleTime: 60000, // 1 minute
   });
 }

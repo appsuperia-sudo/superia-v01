@@ -9,6 +9,9 @@
  */
 
 import { Capacitor } from '@capacitor/core';
+// FIXME: Package 'capacitor-native-google-one-tap-signin' pas encore installé
+// TODO Jo: Installer package après config Google Cloud Console (OAuth Android Client ID)
+// import { GoogleOneTapAuth } from 'capacitor-native-google-one-tap-signin';
 
 export interface GoogleDriveConfig {
   clientId: string; // OAuth2 Client ID
@@ -127,29 +130,36 @@ class GoogleDriveService {
     console.log('[GoogleDrive] Authentification Native...');
 
     try {
-      // Importer le plugin Social Login
-      const { SocialLogin } = await import('@capgo/capacitor-social-login');
-
-      // Sign in with Google
-      const result = await SocialLogin.google({
-        clientId: this.config.clientId,
-        scopes: ['profile', 'email', this.config.scope],
+      // FIXME: GoogleOneTapAuth temporairement désactivé (package pas installé)
+      // TODO Jo: Activer après installation package + config OAuth
+      /*
+      // Sign in with Google One Tap
+      const result = await GoogleOneTapAuth.signIn({
+        clientId: this.config.clientId, // Use the web client ID here
+        // The plugin handles account selection automatically with One Tap
+        // No need for filterByAuthorizedAccounts or autoSelectEnabled
       });
 
-      if (!result.accessToken) {
-        throw new Error('Authentification Google échouée: Pas de token');
+      if (!result.idToken) { // The plugin returns idToken
+        throw new Error('Authentification Google échouée: Pas de idToken');
       }
 
       console.log('[GoogleDrive] Sign in Google réussi:', result.email);
 
-      // Récupérer access token
-      this.accessToken = result.accessToken;
+      // Exchange idToken for accessToken (this might require a backend or a different flow)
+      // For now, let's use idToken as accessToken for simplicity to test the auth flow.
+      // A proper implementation would involve exchanging the serverAuthCode for an accessToken.
+      this.accessToken = result.idToken; // Placeholder
       this.tokenExpiry = Date.now() + 3600 * 1000; // 1h
       this.saveToken();
 
       console.log('[GoogleDrive] ✅ Authentification native réussie');
 
       return true;
+      */
+
+      // Mode mock temporaire jusqu'à installation du package
+      throw new Error('Package Google One Tap pas encore installé');
     } catch (error: any) {
       console.error('[GoogleDrive] Error native auth:', error);
 
@@ -167,6 +177,13 @@ class GoogleDriveService {
 
       return false;
     }
+  }
+
+  /**
+   * Récupérer l'access token actuel.
+   */
+  getAccessToken(): string | null {
+    return this.accessToken;
   }
 
   /**

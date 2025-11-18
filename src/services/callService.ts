@@ -151,7 +151,7 @@ class CallService {
   async addNoteToCall(callId: string, note: string): Promise<void> {
     const { error } = await supabase.from('call_logs').update({ note }).eq('id', callId);
     if (error) throw error;
-    console.log('[CallService] Note ajoutée à l'appel:', callId);
+    console.log('[CallService] Note ajoutee a l appel:', callId);
   }
 
   // ===========================
@@ -204,6 +204,35 @@ class CallService {
       const { success } = await PhoneCallPlugin.openDialer({ phoneNumber });
       return success;
     }
+  }
+
+  async getGlobalCallStats(): Promise<CallStats> {
+    const { data: calls, error } = await supabase
+      .from('call_logs')
+      .select('*')
+      .order('timestamp', { ascending: false }); // Order by timestamp descending
+
+    if (error) {
+      console.error('[CallService] Error fetching global calls:', error);
+      throw new Error(error.message);
+    }
+
+    if (calls.length === 0) {
+      return { total: 0, incoming: 0, outgoing: 0, missed: 0, totalDuration: 0, averageDuration: 0, lastCallDate: null };
+    }
+
+    const totalDuration = calls.reduce((sum, c) => sum + c.duration_seconds, 0);
+    const lastCallDate = calls.length > 0 ? new Date(calls[0].timestamp).toISOString() : null; // First call is the latest due to ordering
+
+    return {
+      total: calls.length,
+      incoming: calls.filter(c => c.call_type === 'incoming').length,
+      outgoing: calls.filter(c => c.call_type === 'outgoing').length,
+      missed: calls.filter(c => c.call_type === 'missed').length,
+      totalDuration: Math.round(totalDuration / 60), // in minutes
+      averageDuration: Math.round(totalDuration / calls.length / 60), // in minutes
+      lastCallDate: lastCallDate,
+    };
   }
 
   // ===========================

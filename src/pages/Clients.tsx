@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { ClientStatut } from "@/types/superia";
 import { ClientDetailModal } from "@/components/ClientDetailModal";
 import { ClientFormModal } from "@/components/ClientFormModal";
-import { ContactsImportModal } from "@/components/ContactsImportModal";
+import { ContactsImportModalV2 as ContactsImportModal } from "@/components/ContactsImportModalV2";
 import { useClientsPaginated, useCreateClient, useUpdateClient, useDeleteClient, useClients } from "@/hooks/useClients";
 import { useInterventions } from "@/hooks/useInterventions";
 import type { Client as SupabaseClient } from "@/services/clientService";
@@ -19,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { aiPredictiveService } from "@/services/aiPredictiveService";
 import { useNativeIntegration } from "@/services/nativeIntegrationService";
 import { useBiometricGuard } from "@/hooks/useBiometricGuard";
+import RiskBadge from "@/components/RiskBadge";
 
 // ✅ CONNECTÉ SUPABASE - Données réelles depuis base de données avec PAGINATION
 
@@ -91,7 +92,9 @@ const Clients = memo(() => {
       updated_at: new Date(c.updated_at),
       derniere_intervention: c.derniere_intervention ? new Date(c.derniere_intervention) : undefined,
       ca_total: c.ca_total,
-      nombre_interventions: c.nombre_interventions
+      nombre_interventions: c.nombre_interventions,
+      telephone_risque_arnaque: c.telephone_risque_arnaque,
+      telephone_action_recommandee: c.telephone_action_recommandee,
     }));
   }, [supabaseClients]);
 
@@ -227,7 +230,9 @@ const Clients = memo(() => {
       Véhicule: c.vehicule ? `${c.vehicule.marque} ${c.vehicule.modele}` : '',
       'CA Total': c.ca_total,
       Interventions: c.nombre_interventions,
-      Ville: c.adresse?.ville || ''
+      Ville: c.adresse?.ville || '',
+      'Risque Arnaque': c.telephone_risque_arnaque || '',
+      'Action Recommandée': c.telephone_action_recommandee || '',
     }));
 
     const headers = Object.keys(csvData[0] || {});
@@ -588,7 +593,15 @@ const Clients = memo(() => {
                           )}
                         </div>
                       </div>
-                      {getStatusBadge(client.statut)}
+                      <div className="flex flex-col gap-2 items-end">
+                        {getStatusBadge(client.statut)}
+                        <RiskBadge
+                          riskLevel={client.telephone_risque_arnaque}
+                          actionRecommended={client.telephone_action_recommandee}
+                          variant="default"
+                          size="sm"
+                        />
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-xs">

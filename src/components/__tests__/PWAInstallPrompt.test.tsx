@@ -124,10 +124,10 @@ describe('PWAInstallPrompt', () => {
 
     const { container } = render(<PWAInstallPrompt />);
 
-    // Vérifier que le Card est positionné fixed en bas
+    // Vérifier que le Card est positionné fixed en bas (bottom-20 mobile, md:bottom-4 desktop)
     const card = container.querySelector('.fixed');
     expect(card).toBeInTheDocument();
-    expect(card?.classList.contains('bottom-4')).toBe(true);
+    expect(card?.classList.contains('bottom-20') || card?.classList.contains('bottom-4')).toBe(true);
   });
 
   it('should dismiss when installation rejected', async () => {

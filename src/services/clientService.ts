@@ -24,6 +24,17 @@ export interface Client {
   notes?: string;
   created_at: string;
   updated_at: string;
+  telephone_risque_arnaque?: 'Faible' | 'Moyen' | 'Élevé' | 'TRÈS ÉLEVÉ'; // Ajouté pour la page de risque
+  telephone_action_recommandee?: 'Ignorer' | 'Prudence' | 'Vérifier' | 'BLOQUER'; // Ajouté pour la page de risque
+  telephone_pays?: string;
+  telephone_est_francophone?: boolean;
+  telephone_continent?: string;
+}
+
+export interface ClientRiskStats {
+  totalClients: number;
+  byRiskLevel: Record<string, number>;
+  byRecommendedAction: Record<string, number>;
 }
 
 export interface CreateClientData {
@@ -52,15 +63,27 @@ export interface UpdateClientData extends Partial<CreateClientData> {
 
 class ClientService {
   /**
-   * Récupérer tous les clients
+   * Récupérer tous les clients avec filtres optionnels
    */
-  async getAll() {
-    console.log('🔄 ClientService.getAll - Récupération clients...');
+  async getAll(filters?: { continent?: string; isFrancophone?: boolean; riskLevel?: string }) {
+    console.log('🔄 ClientService.getAll - Récupération clients avec filtres:', filters);
 
-    const { data, error } = await supabase
+    let query = supabase
       .from('clients')
       .select('*')
       .order('created_at', { ascending: false });
+
+    if (filters?.continent) {
+      query = query.eq('telephone_continent', filters.continent);
+    }
+    if (filters?.isFrancophone !== undefined) {
+      query = query.eq('telephone_est_francophone', filters.isFrancophone);
+    }
+    if (filters?.riskLevel) {
+      query = query.eq('telephone_risque_arnaque', filters.riskLevel);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       console.error('❌ Erreur récupération clients:', error);
@@ -288,14 +311,26 @@ class ClientService {
   }
 
   /**
-   * Récupérer statistiques clients
+   * Récupérer statistiques clients avec filtres optionnels
    */
-  async getStats() {
-    console.log('📊 ClientService.getStats - Calcul statistiques...');
+  async getStats(filters?: { continent?: string; isFrancophone?: boolean; riskLevel?: string }) {
+    console.log('📊 ClientService.getStats - Calcul statistiques avec filtres:', filters);
 
-    const { data, error } = await supabase
+    let query = supabase
       .from('clients')
-      .select('statut, ca_total, nombre_interventions');
+      .select('statut, ca_total, nombre_interventions, telephone_risque_arnaque, telephone_est_francophone, telephone_continent');
+
+    if (filters?.continent) {
+      query = query.eq('telephone_continent', filters.continent);
+    }
+    if (filters?.isFrancophone !== undefined) {
+      query = query.eq('telephone_est_francophone', filters.isFrancophone);
+    }
+    if (filters?.riskLevel) {
+      query = query.eq('telephone_risque_arnaque', filters.riskLevel);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       console.error('❌ Erreur stats clients:', error);
@@ -313,6 +348,51 @@ class ClientService {
     };
 
     console.log('✅ Stats clients calculées:', stats);
+    return stats;
+  }
+
+  async getGlobalClientRiskStats(filters?: { continent?: string; isFrancophone?: boolean; riskLevel?: string }): Promise<ClientRiskStats> {
+    let query = supabase
+      .from('clients')
+      .select('telephone_risque_arnaque, telephone_action_recommandee, telephone_continent, telephone_est_francophone');
+
+    if (filters?.continent) {
+      query = query.eq('telephone_continent', filters.continent);
+    }
+    if (filters?.isFrancophone !== undefined) {
+      query = query.eq('telephone_est_francophone', filters.isFrancophone);
+    }
+    if (filters?.riskLevel) {
+      query = query.eq('telephone_risque_arnaque', filters.riskLevel);
+    }
+
+    const { data: clients, error } = await query;
+
+    if (error) {
+      console.error('[ClientService] Error fetching global client risk:', error);
+      throw new Error(error.message);
+    }
+
+    if (clients.length === 0) {
+      return { totalClients: 0, byRiskLevel: {}, byRecommendedAction: {} };
+    }
+
+    const stats = {
+      totalClients: clients.length,
+      byRiskLevel: clients.reduce((acc, client) => {
+        if (client.telephone_risque_arnaque) {
+          acc[client.telephone_risque_arnaque] = (acc[client.telephone_risque_arnaque] || 0) + 1;
+        }
+        return acc;
+      }, {} as Record<string, number>),
+      byRecommendedAction: clients.reduce((acc, client) => {
+        if (client.telephone_action_recommandee) {
+          acc[client.telephone_action_recommandee] = (acc[client.telephone_action_recommandee] || 0) + 1;
+        }
+        return acc;
+      }, {} as Record<string, number>),
+    };
+
     return stats;
   }
 }

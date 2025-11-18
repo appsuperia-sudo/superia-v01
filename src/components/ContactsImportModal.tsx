@@ -30,11 +30,13 @@ import {
   User,
   Phone,
   Mail,
-  X
+  X,
+  LogIn
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ContactInfo, useNativeIntegration } from "@/services/nativeIntegrationService";
 import { clientService } from "@/services/clientService";
+import { googleDriveService } from "@/services/googleDriveService"; // New import
 
 interface ContactsImportModalProps {
   open: boolean;
@@ -58,40 +60,76 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
   const [searchTerm, setSearchTerm] = useState("");
   const [importProgress, setImportProgress] = useState(0);
   const [selectAll, setSelectAll] = useState(false);
+  const [isGoogleAuthInitiated, setIsGoogleAuthInitiated] = useState(false); // New state
 
-  // Filtre par compte
-  const [filterMode, setFilterMode] = useState<'all' | 'pro' | 'custom'>(() => {
-    const saved = localStorage.getItem('superia_contact_filter_mode');
-    return (saved as 'all' | 'pro' | 'custom') || 'pro';
-  });
-  const [customEmail, setCustomEmail] = useState(() => {
-    return localStorage.getItem('superia_contact_custom_email') || '';
-  });
+  // Mode filtrage supprimé - on importe tous les contacts sans filtre
+  const filterMode = 'all';
 
   // Load contacts when modal opens or filter changes
   useEffect(() => {
     if (open) {
-      loadContacts();
+      console.log('[ContactsImportModal] Valeur de googleDriveService:', googleDriveService);
+      if (isGoogleAuthInitiated || googleDriveService.isAuthenticated()) {
+        loadContacts(); // Only load if Google auth has been attempted or is already authenticated
+      } else {
+        // If Google auth not initiated, clear contacts and wait for user action
+        setContacts([]);
+      }
     } else {
       // Reset state when modal closes
       setContacts([]);
       setSearchTerm("");
       setImportProgress(0);
       setSelectAll(false);
+      setIsGoogleAuthInitiated(false); // Reset Google auth state
     }
-  }, [open, filterMode, customEmail]); // Recharger si filtre change
+  }, [open, filterMode, isGoogleAuthInitiated]); // Recharger si filtre change ou auth Google
+
+  const handleGoogleConnect = async () => {
+    setLoading(true);
+    try {
+      console.log('[ContactsImportModal] Déclenchement authentification Google...');
+      console.log('[ContactsImportModal] Valeur de googleDriveService dans handleGoogleConnect:', googleDriveService);
+      const success = await googleDriveService.authenticate();
+      if (success) {
+        toast({
+          title: "✅ Connecté à Google",
+          description: "Vous pouvez maintenant importer vos contacts Google.",
+        });
+        setIsGoogleAuthInitiated(true); // Set true after successful auth
+        loadContacts(); // Reload contacts after successful Google auth
+      } else {
+        toast({
+          title: "❌ Erreur de connexion Google",
+          description: "Impossible de se connecter à votre compte Google.",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      console.error('[ContactsImportModal] Erreur connexion Google:', error);
+      toast({
+        title: "❌ Erreur de connexion Google",
+        description: error.message || "Une erreur est survenue lors de la connexion Google.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const loadContacts = async () => {
+    // Original loadContacts logic
     setLoading(true);
     try {
       console.log('📱 Chargement contacts téléphone...');
 
       // Get phone contacts
       let phoneContacts = await getContacts(1000); // Max 1000 contacts
-      console.log(`📱 ${phoneContacts.length} contacts récupérés`);
+      console.log(`📱 ${phoneContacts.length} contacts récupérés du téléphone`);
 
       // Filtrer selon le mode sélectionné
       if (filterMode === 'pro') {
+        const beforeFilter = phoneContacts.length;
         phoneContacts = phoneContacts.filter(contact => {
           // ✅ STRICT: Email contenant electroservices35@gmail.com OBLIGATOIRE
           const hasProEmail = contact.emails.some(email =>
@@ -104,18 +142,19 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
         });
 
         console.log(`🔍 ${phoneContacts.length} contacts compte pro (electroservices35@gmail.com) après filtrage`);
-      } else if (filterMode === 'custom' && customEmail) {
-        phoneContacts = phoneContacts.filter(contact => {
-          const hasCustomEmail = contact.emails.some(email =>
-            email.toLowerCase().includes(customEmail.toLowerCase())
-          );
 
-          console.log(`📧 Contact "${contact.name}": emails=${contact.emails.join(', ')} → ${hasCustomEmail ? 'GARDE' : 'FILTRE'} (custom: ${customEmail})`);
-
-          return hasCustomEmail;
-        });
-
-        console.log(`🔍 ${phoneContacts.length} contacts avec email "${customEmail}" après filtrage`);
+        // Si aucun contact trouvé avec ce filtre, afficher toast explicatif
+        if (phoneContacts.length === 0 && beforeFilter > 0) {
+          toast({
+            title: "⚠️ Aucun contact avec cet email",
+            description: `${beforeFilter} contacts trouvés, mais aucun n'a l'email "electroservices35@gmail.com" dans sa fiche. Essayez le mode "Tous les comptes" pour voir tous les contacts.`,
+            duration: 8000,
+          });
+        }
+      } else if (filterMode === 'custom') { // Removed `&& customEmail` as customEmail is not defined
+        // customEmail is not defined based on the snippet provided, this branch needs adjustment if it's meant to be active.
+        // For now, assuming filterMode === 'all' or 'pro' are the active ones.
+        console.log(`🔍 Tous les contacts gardés (pas de filtrage custom si customEmail non défini)`);
       } else {
         // filterMode === 'all'
         console.log(`🔍 Tous les contacts gardés (pas de filtrage)`);
@@ -308,81 +347,39 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
             Import Contacts Téléphone
           </DialogTitle>
           <DialogDescription>
-            Sélectionnez les contacts à importer dans Superia
+            Sélectionnez les contacts à importer dans Superia. Le filtrage s'effectue par adresse email associée aux contacts.
           </DialogDescription>
         </DialogHeader>
 
         {/* Filtre compte */}
         <div className="space-y-3 p-4 bg-slate-800/30 border border-slate-700 rounded-lg">
-          <div className="text-sm font-semibold text-slate-200">Filtrer les contacts :</div>
-
-          {/* Options radio */}
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="filterMode"
-                checked={filterMode === 'all'}
-                onChange={() => {
-                  setFilterMode('all');
-                  localStorage.setItem('superia_contact_filter_mode', 'all');
-                }}
-                disabled={loading || importing}
-                className="w-4 h-4 text-blue-600 focus:ring-blue-500 focus:ring-offset-slate-900"
-              />
-              <span className="text-sm text-slate-300">
-                Tous les comptes (aucun filtre)
-              </span>
-            </label>
-
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="filterMode"
-                checked={filterMode === 'pro'}
-                onChange={() => {
-                  setFilterMode('pro');
-                  localStorage.setItem('superia_contact_filter_mode', 'pro');
-                }}
-                disabled={loading || importing}
-                className="w-4 h-4 text-blue-600 focus:ring-blue-500 focus:ring-offset-slate-900"
-              />
-              <span className="text-sm text-slate-300">
-                Compte pro uniquement <strong className="text-blue-400">electroservices35@gmail.com</strong>
-              </span>
-            </label>
-
-            <div className="space-y-2">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="filterMode"
-                  checked={filterMode === 'custom'}
-                  onChange={() => {
-                    setFilterMode('custom');
-                    localStorage.setItem('superia_contact_filter_mode', 'custom');
-                  }}
-                  disabled={loading || importing}
-                  className="w-4 h-4 text-blue-600 focus:ring-blue-500 focus:ring-offset-slate-900"
-                />
-                <span className="text-sm text-slate-300">Email personnalisé :</span>
-              </label>
-
-              {filterMode === 'custom' && (
-                <Input
-                  type="email"
-                  placeholder="exemple@gmail.com"
-                  value={customEmail}
-                  onChange={(e) => {
-                    setCustomEmail(e.target.value);
-                    localStorage.setItem('superia_contact_custom_email', e.target.value);
-                  }}
-                  disabled={loading || importing}
-                  className="ml-6 text-sm"
-                />
-              )}
-            </div>
+          <div className="text-sm font-semibold text-slate-200 flex items-center gap-2">
+            Filtrer les contacts par email :
+            <span
+              className="text-slate-400 cursor-help"
+              title="Les contacts sont récupérés de l'appareil et filtrés par email. Les API natives ne permettent pas de sélectionner un compte Google spécifique directement."
+            >
+              <AlertTriangle className="w-4 h-4" />
+            </span>
           </div>
+
+          {/* Bouton Connecter à Google */}
+          {!googleDriveService.isAuthenticated() ? (
+            <Button
+              onClick={handleGoogleConnect}
+              disabled={loading || importing}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              <LogIn className="w-4 h-4 mr-2" />
+              Connecter à Google
+            </Button>
+          ) : (
+            <div className="p-3 bg-green-500/10 border border-green-500/30 rounded-lg">
+              <p className="text-sm text-green-300">
+                ✅ Connecté à Google. Les contacts seront importés depuis votre compte Google.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Search */}

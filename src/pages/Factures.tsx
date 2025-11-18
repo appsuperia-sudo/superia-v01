@@ -49,33 +49,27 @@ export default function Factures() {
   }, [factures, searchTerm]);
 
   const handleExportPDF = async (facture: Facture) => {
-    console.log('📄 Export PDF pour facture:', facture.numero_facture);
-    toast({
-      title: 'Génération du PDF en cours...',
-      description: 'Veuillez patienter.',
-    });
-
     try {
       const factureData: FactureExportData = {
         numero: facture.numero_facture,
         date_emission: facture.date_emission,
         date_echeance: facture.date_echeance,
         client: {
-          nom: facture.client.nom,
-          prenom: facture.client.prenom,
-          adresse: facture.client.adresse,
-          ville: facture.client.ville,
-          code_postal: facture.client.code_postal,
-          telephone: facture.client.telephone,
-          email: facture.client.email,
+          nom: facture.client?.nom || '',
+          prenom: facture.client?.prenom,
+          adresse: facture.client?.adresse,
+          ville: facture.client?.ville,
+          code_postal: facture.client?.code_postal,
+          telephone: facture.client?.telephone || '',
+          email: facture.client?.email,
         },
         intervention: {
-          numero_reference: facture.intervention.id,
-          vehicule_marque: facture.intervention.vehicule.marque,
-          vehicule_modele: facture.intervention.vehicule.modele,
-          immatriculation: facture.intervention.vehicule.immatriculation,
-          pannes: facture.intervention.pannes,
-          date_intervention: facture.intervention.date_intervention,
+          numero_reference: facture.intervention?.id || '',
+          vehicule_marque: facture.intervention?.vehicule?.marque || '',
+          vehicule_modele: facture.intervention?.vehicule?.modele || '',
+          immatriculation: facture.intervention?.vehicule?.immatriculation,
+          pannes: facture.intervention?.pannes || [],
+          date_intervention: facture.intervention?.date_intervention || '',
         },
         items: facture.items,
         totaux: {
@@ -131,21 +125,21 @@ export default function Factures() {
         date_emission: facture.date_emission,
         date_echeance: facture.date_echeance,
         client: {
-          nom: facture.client.nom,
-          prenom: facture.client.prenom,
-          adresse: facture.client.adresse,
-          ville: facture.client.ville,
-          code_postal: facture.client.code_postal,
-          telephone: facture.client.telephone,
-          email: facture.client.email,
+          nom: facture.client?.nom || '',
+          prenom: facture.client?.prenom,
+          adresse: facture.client?.adresse,
+          ville: facture.client?.ville,
+          code_postal: facture.client?.code_postal,
+          telephone: facture.client?.telephone || '',
+          email: facture.client?.email,
         },
         intervention: {
-          numero_reference: facture.intervention.id,
-          vehicule_marque: facture.intervention.vehicule.marque,
-          vehicule_modele: facture.intervention.vehicule.modele,
-          immatriculation: facture.intervention.vehicule.immatriculation,
-          pannes: facture.intervention.pannes,
-          date_intervention: facture.intervention.date_intervention,
+          numero_reference: facture.intervention?.id || '',
+          vehicule_marque: facture.intervention?.vehicule?.marque || '',
+          vehicule_modele: facture.intervention?.vehicule?.modele || '',
+          immatriculation: facture.intervention?.vehicule?.immatriculation,
+          pannes: facture.intervention?.pannes || [],
+          date_intervention: facture.intervention?.date_intervention || '',
         },
         items: facture.items,
         totaux: {

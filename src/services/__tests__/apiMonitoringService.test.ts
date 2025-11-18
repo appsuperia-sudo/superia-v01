@@ -11,7 +11,7 @@ describe('ApiMonitoringService', () => {
   describe('recordApiCall', () => {
     it('should record an API call correctly', () => {
       apiMonitoring.recordApiCall({
-        model: 'llama-3.1-sonar-large-128k-online',
+        model: 'sonar-large-online',
         promptTokens: 100,
         completionTokens: 200,
         totalTokens: 300,
@@ -27,7 +27,7 @@ describe('ApiMonitoringService', () => {
 
     it('should calculate cost correctly', () => {
       apiMonitoring.recordApiCall({
-        model: 'llama-3.1-sonar-large-128k-online',
+        model: 'sonar-large-online',
         promptTokens: 500000,
         completionTokens: 500000,
         totalTokens: 1000000, // 1M tokens
@@ -74,7 +74,7 @@ describe('ApiMonitoringService', () => {
     it('should return correct budget usage percent', () => {
       // Simulate spending 2.5€ out of 5€ budget
       apiMonitoring.recordApiCall({
-        model: 'llama-3.1-sonar-large-128k-online',
+        model: 'sonar-large-online',
         promptTokens: 1250000000,
         completionTokens: 1250000000,
         totalTokens: 2500000000, // 2.5B tokens = 2.5€
@@ -115,7 +115,7 @@ describe('ApiMonitoringService', () => {
 
     it('should track costs by model', () => {
       apiMonitoring.recordApiCall({
-        model: 'llama-3.1-sonar-large-128k-online',
+        model: 'sonar-large-online',
         promptTokens: 500000,
         completionTokens: 500000,
         totalTokens: 1000000,
@@ -135,9 +135,9 @@ describe('ApiMonitoringService', () => {
       });
 
       const stats = apiMonitoring.getStats();
-      expect(stats.callsByModel['llama-3.1-sonar-large-128k-online']).toBe(1);
+      expect(stats.callsByModel['sonar-large-online']).toBe(1);
       expect(stats.callsByModel['llama-3.1-8b-instruct']).toBe(1);
-      expect(stats.costByModel['llama-3.1-sonar-large-128k-online']).toBeCloseTo(0.001, 4);
+      expect(stats.costByModel['sonar-large-online']).toBeCloseTo(0.001, 4);
       expect(stats.costByModel['llama-3.1-8b-instruct']).toBeCloseTo(0.0001, 4);
     });
   });
@@ -161,7 +161,7 @@ describe('ApiMonitoringService', () => {
     it('should block calls when budget at 95%+', () => {
       // Simulate spending 4.8€ (96% of 5€)
       apiMonitoring.recordApiCall({
-        model: 'llama-3.1-sonar-large-128k-online',
+        model: 'sonar-large-online',
         promptTokens: 2400000000,
         completionTokens: 2400000000,
         totalTokens: 4800000000, // 4.8B tokens = 4.8€

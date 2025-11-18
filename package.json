@@ -1,7 +1,7 @@
 {
   "name": "superia",
   "private": true,
-  "version": "1.1.47",
+  "version": "1.1.92",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,7 +20,7 @@
     "seed:clients": "tsx scripts/seedClients.ts",
     "version:bump": "node scripts/bump-version.js",
     "build:apk": "npm run version:bump && npm run build && npx cap sync android && cd android && export JAVA_HOME=/home/superia/java/jdk-21.0.5+11 && ./gradlew assembleDebug",
-    "install:apk": "/tmp/platform-tools/adb install -r android/app/build/outputs/apk/debug/app-debug.apk"
+    "install:apk": "adb install -r android/app/build/outputs/apk/debug/app-debug.apk"
   },
   "dependencies": {
     "@awesome-cordova-plugins/sms": "^8.1.0",
@@ -34,7 +34,7 @@
     "@capacitor/filesystem": "^7.1.4",
     "@capacitor/network": "^7.0.2",
     "@capacitor/share": "^7.0.2",
-    "@capgo/capacitor-social-login": "^7.11.21",
+    "@capgo/capacitor-social-login": "^7.14.4",
     "@hookform/resolvers": "^3.10.0",
     "@pantrist/capacitor-plugin-ml-kit-text-recognition": "^7.0.0",
     "@radix-ui/react-accordion": "^1.2.11",

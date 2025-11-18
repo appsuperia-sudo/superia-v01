@@ -65,6 +65,11 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      // Use custom fallback if provided
+      if (this.props.fallback) {
+        return this.props.fallback;
+      }
+
       const isNetworkError = !this.state.isOnline || (this.state.error && this.state.error.message.includes('network'));
 
       if (isNetworkError) {
@@ -92,7 +97,7 @@ export class ErrorBoundary extends Component<Props, State> {
           </div>
         );
       }
-      
+
       // Fallback par défaut pour les autres erreurs
       return (
         <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">

@@ -25,7 +25,7 @@ const responseCache = new Map<string, CacheEntry>();
 
 // Modèles disponibles avec leurs capacités
 export const PERPLEXITY_MODELS = {
-  SONAR_LARGE: 'llama-3.1-sonar-large-128k-online', // Précision max, recherche web
+  SONAR_LARGE: 'sonar-large-online', // Précision max, recherche web
   SONAR_SMALL: 'llama-3.1-sonar-small-128k-online', // Rapide, économique
   SONAR_HUGE: 'llama-3.1-sonar-huge-128k-online', // Ultra puissant
   LLAMA_70B: 'llama-3.1-70b-instruct', // Offline, rapide
@@ -394,16 +394,23 @@ Réponds en JSON array de strings.`;
 
 Suggère des optimisations business.`;
 
-    const response = await this.chat([
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt },
-    ]);
-
     try {
-      const suggestions = JSON.parse(response);
-      return Array.isArray(suggestions) ? suggestions : [response];
-    } catch {
-      return [response];
+      const response = await this.chat([
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ]);
+
+      try {
+        const suggestions = JSON.parse(response);
+        return Array.isArray(suggestions) ? suggestions : [String(response)];
+      } catch {
+        // En cas d'erreur parsing JSON, retourner response comme string
+        return [String(response)];
+      }
+    } catch (error) {
+      // En cas d'erreur API (400, 401, etc), retourner array vide
+      console.error('❌ suggererOptimisations - Erreur API:', error);
+      return [];
     }
   }
 

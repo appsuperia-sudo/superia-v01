@@ -187,16 +187,16 @@ export const ReparationFormModal = ({ open, onClose, clientId }: ReparationFormM
   const selectedClient = clients.find(c => c.id === formData.client_id);
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-gradient-to-br from-slate-900 to-slate-800 border-slate-600">
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-800 border-slate-700">
         <DialogHeader>
-          <DialogTitle className="text-2xl text-white flex items-center gap-2">
-            <Wrench className="text-orange-400" />
+          <DialogTitle className="text-white flex items-center gap-2">
+            <Wrench size={20} />
             🔧 Nouvelle Réparation COM2000
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6 mt-4">
+        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           {/* Client */}
           <div className="space-y-2">
             <Label className="text-slate-300 flex items-center gap-2">
@@ -253,7 +253,6 @@ export const ReparationFormModal = ({ open, onClose, clientId }: ReparationFormM
               placeholder="Ex: Commodos qui ne fonctionnent plus après lavage..."
               className="bg-slate-700/50 border-slate-600 text-white placeholder:text-slate-400 resize-none"
               rows={3}
-              required
             />
           </div>
 
@@ -330,7 +329,7 @@ export const ReparationFormModal = ({ open, onClose, clientId }: ReparationFormM
               </Label>
               <Select
                 value={formData.priorite}
-                onValueChange={(value: PrioriteReparation) => setFormData(prev => ({ ...prev, priorite: value }))}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, priorite: value as PrioriteReparation }))}
               >
                 <SelectTrigger className="bg-slate-700/50 border-slate-600 text-white">
                   <SelectValue />

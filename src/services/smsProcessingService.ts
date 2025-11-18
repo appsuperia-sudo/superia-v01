@@ -55,11 +55,19 @@ export interface RDVExtraction {
   confidence: 'haute' | 'moyenne' | 'basse';
 }
 
+
+export interface SmsStats {
+  total: number;
+  incoming: number;
+  outgoing: number;
+  lastSmsDate: string | null;
+}
+
 class SMSProcessingService {
   private STORAGE_KEY = 'superia_last_sms_check';
 
   /**
-   * Récupérer timestamp du dernier check
+   * Récupérer le timestamp du dernier check
    */
   private getLastCheckTimestamp(): number {
     const saved = localStorage.getItem(this.STORAGE_KEY);
@@ -71,10 +79,37 @@ class SMSProcessingService {
   }
 
   /**
-   * Sauvegarder timestamp du check actuel
+   * Sauvegarder le timestamp du check actuel
    */
   private saveCheckTimestamp(timestamp: number): void {
     localStorage.setItem(this.STORAGE_KEY, timestamp.toString());
+  }
+
+  async getGlobalSmsStats(): Promise<SmsStats> {
+    const { data, error, count } = await supabase
+      .from('sms_history')
+      .select('*', { count: 'exact' });
+
+    if (error) {
+      console.error('[SmsProcessingService] Error fetching global SMS stats:', error);
+      throw new Error(error.message);
+    }
+
+    if (!data || data.length === 0) {
+      return { total: 0, incoming: 0, outgoing: 0, lastSmsDate: null };
+    }
+    
+    // Sort to find the last SMS date
+    data.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+    const lastSmsDate = data.length > 0 ? new Date(data[0].timestamp).toISOString() : null;
+
+    return {
+      total: count || 0,
+      incoming: data.filter(sms => sms.direction === 'incoming').length,
+      outgoing: data.filter(sms => sms.direction === 'outgoing').length,
+      lastSmsDate: lastSmsDate,
+    };
   }
 
   /**

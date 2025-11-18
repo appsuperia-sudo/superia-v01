@@ -3,6 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useClientStats, useVIPClients, useClients } from "@/hooks/useClients";
+import DashboardFilters from '@/components/DashboardFilters';
+import { useState } from 'react';
 import { useInterventionStats, useInterventions } from "@/hooks/useInterventions";
 import { useNavigate } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
@@ -20,14 +22,15 @@ const DashboardCharts = lazy(() => import('@/components/DashboardCharts'));
 export default function Dashboard() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [clientFilters, setClientFilters] = useState<{ continent?: string; isFrancophone?: boolean; riskLevel?: string }>({});
 
   // 🔥 Récupération stats réelles Supabase
-  const { data: clientStats, isLoading: clientsLoading } = useClientStats();
+  const { data: clientStats, isLoading: clientsLoading } = useClientStats(clientFilters);
   const { data: interventionStats, isLoading: interventionsLoading } = useInterventionStats();
   const { data: vipClients, isLoading: vipLoading } = useVIPClients(10);
 
   // 🤖 Données complètes pour AI
-  const { data: allClients, isLoading: allClientsLoading } = useClients();
+  const { data: allClients, isLoading: allClientsLoading } = useClients(clientFilters);
   const { data: allInterventions, isLoading: allInterventionsLoading } = useInterventions();
   const { data: stockData, isLoading: stockLoading } = useStock();
   const { data: facturesData, isLoading: facturesLoading } = useFactures();
@@ -200,6 +203,9 @@ export default function Dashboard() {
           ✨ Tout fonctionne parfaitement
         </Badge>
       </div>
+
+      {/* Filtres du Tableau de Bord */}
+      <DashboardFilters onFilterChange={setClientFilters} />
 
       {/* Stats grid SUPERIA */}
       <div className="grid grid-cols-2 gap-4">

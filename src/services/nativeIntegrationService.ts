@@ -1,12 +1,3 @@
-/**
- * 📱 NATIVE INTEGRATION SERVICE - SMS + CONTACTS
- *
- * Service pour accès natif Android:
- * - Lecture/envoi SMS
- * - Accès Google Contacts
- * - Runtime permissions Android 13+
- */
-
 import { Contacts, PermissionStatus, Contact } from '@capacitor-community/contacts';
 import { Capacitor } from '@capacitor/core';
 
@@ -207,6 +198,8 @@ class NativeIntegrationService {
     }
 
     try {
+      // Utilise le plugin natif @capacitor-community/contacts
+      console.log('[NativeIntegration] Récupération des contacts via le plugin natif...');
       const result = await Contacts.getContacts({
         projection: {
           name: true,
@@ -216,7 +209,7 @@ class NativeIntegrationService {
         }
       });
 
-      console.log(`[NativeIntegration] ${result.contacts.length} contacts récupérés`);
+      console.log(`[NativeIntegration] ${result.contacts.length} contacts récupérés via plugin natif.`);
 
       return result.contacts.slice(0, limit).map(contact => this.mapContact(contact));
     } catch (error) {

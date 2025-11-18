@@ -27,6 +27,7 @@ import { WifiOff } from "lucide-react";
 
 // Lazy loading pour améliorer les performances
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboardPage")); // My new dashboard page
 const Clients = lazy(() => import("./pages/Clients"));
 const Factures = lazy(() => import("./pages/Factures"));
 const Reparations = lazy(() => import("./pages/Reparations"));
@@ -44,6 +45,9 @@ const Debug = lazy(() => import("./pages/Debug"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./pages/Login"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const RiskClientsPage = lazy(() => import("./pages/RiskClientsPage"));
+const CallSmsDashboard = lazy(() => import("./pages/CallSmsDashboard"));
+const BlockedNumbersPage = lazy(() => import("./pages/BlockedNumbersPage"));
 
 const queryClient = new QueryClient();
 
@@ -219,6 +223,10 @@ const App = () => {
                         <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
                           <Route index element={<Dashboard />} />
                           <Route path="clients" element={<Clients />} />
+                          <Route path="risk-clients" element={<RiskClientsPage />} />
+                          <Route path="blocked-numbers" element={<BlockedNumbersPage />} />
+                          <Route path="analytics-dashboard" element={<AnalyticsDashboard />} /> {/* New route */}
+                          <Route path="call-sms-dashboard" element={<CallSmsDashboard />} />
                           <Route path="factures" element={<Factures />} />
                           <Route path="reparations" element={<Reparations />} />
                           <Route path="stock" element={<Stock />} />
