@@ -20,6 +20,7 @@ import { aiPredictiveService } from "@/services/aiPredictiveService";
 import { useNativeIntegration } from "@/services/nativeIntegrationService";
 import { useBiometricGuard } from "@/hooks/useBiometricGuard";
 import RiskBadge from "@/components/RiskBadge";
+import * as XLSX from 'xlsx';
 
 // ✅ CONNECTÉ SUPABASE - Données réelles depuis base de données avec PAGINATION
 
@@ -95,6 +96,9 @@ const Clients = memo(() => {
       nombre_interventions: c.nombre_interventions,
       telephone_risque_arnaque: c.telephone_risque_arnaque,
       telephone_action_recommandee: c.telephone_action_recommandee,
+      telephone_pays: c.telephone_pays,
+      telephone_est_francophone: c.telephone_est_francophone,
+      telephone_continent: c.telephone_continent,
     }));
   }, [supabaseClients]);
 
@@ -220,9 +224,9 @@ const Clients = memo(() => {
     window.location.href = `sms:${phone}`;
   }, [toast]);
 
-  // Export CSV
-  const handleExportCSV = useCallback(() => {
-    const csvData = clients.map(c => ({
+  // Export Excel
+  const handleExportExcel = useCallback(() => {
+    const exportData = clients.map(c => ({
       Nom: c.nom,
       Téléphone: c.telephone,
       Email: c.email || '',
@@ -233,23 +237,20 @@ const Clients = memo(() => {
       Ville: c.adresse?.ville || '',
       'Risque Arnaque': c.telephone_risque_arnaque || '',
       'Action Recommandée': c.telephone_action_recommandee || '',
+      'Pays Téléphone': c.telephone_pays || '',
+      'Est Francophone': c.telephone_est_francophone ? 'Oui' : 'Non',
+      'Continent Téléphone': c.telephone_continent || '',
     }));
 
-    const headers = Object.keys(csvData[0] || {});
-    const csv = [
-      headers.join(','),
-      ...csvData.map(row => headers.map(h => `"${row[h as keyof typeof row]}"`).join(','))
-    ].join('\n');
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Clients");
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `clients_superia_${new Date().toISOString().split('T')[0]}.csv`;
-    link.click();
+    XLSX.writeFile(workbook, `clients_superia_${new Date().toISOString().split('T')[0]}.xlsx`);
 
     toast({
-      title: "✅ Export réussi",
-      description: `${clients.length} clients exportés`,
+      title: "✅ Export Excel réussi",
+      description: `${clients.length} clients exportés au format Excel`,
     });
   }, [clients, toast]);
 
