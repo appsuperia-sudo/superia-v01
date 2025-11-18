@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useBlockedNumbers } from "@/hooks/useBlockedNumbers";
 import { useToast } from "@/hooks/use-toast";
-import type { BlockedNumber } from "@/services/blockedNumbersService";
+import type { BlockedNumber, BlockedCallLog } from "@/services/blockedNumbersService";
 
 const BlockedNumbersPage = memo(() => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -21,7 +21,7 @@ const BlockedNumbersPage = memo(() => {
   const [unblockDialogOpen, setUnblockDialogOpen] = useState(false);
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
   const [selectedNumber, setSelectedNumber] = useState<BlockedNumber | null>(null);
-  const [callHistory, setCallHistory] = useState<any[]>([]);
+  const [callHistory, setCallHistory] = useState<BlockedCallLog[]>([]);
 
   // Form state
   const [formTelephone, setFormTelephone] = useState("");

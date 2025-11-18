@@ -42,15 +42,6 @@ export interface SMSLearning {
   timestamp: Date;
 }
 
-export interface SMSLearning {
-  originalResponse: string;
-  modifiedResponse: string;
-  intent: string;
-  phoneNumber: string;
-  wasAccepted: boolean;
-  timestamp: Date;
-}
-
 export interface SMSStats {
   total: number;
   incoming: number;
