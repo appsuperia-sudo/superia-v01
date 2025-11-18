@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { ClientStatut } from "@/types/superia";
 import { ClientDetailModal } from "@/components/ClientDetailModal";
 import { ClientFormModal } from "@/components/ClientFormModal";
-import { ContactsImportModalV2 as ContactsImportModal } from "@/components/ContactsImportModalV2";
+import { ContactsImportModal } from "@/components/ContactsImportModal";
 import { useClientsPaginated, useCreateClient, useUpdateClient, useDeleteClient, useClients } from "@/hooks/useClients";
 import { useInterventions } from "@/hooks/useInterventions";
 import type { Client as SupabaseClient } from "@/services/clientService";
@@ -20,7 +20,6 @@ import { aiPredictiveService } from "@/services/aiPredictiveService";
 import { useNativeIntegration } from "@/services/nativeIntegrationService";
 import { useBiometricGuard } from "@/hooks/useBiometricGuard";
 import RiskBadge from "@/components/RiskBadge";
-import * as XLSX from 'xlsx';
 
 // ✅ CONNECTÉ SUPABASE - Données réelles depuis base de données avec PAGINATION
 
@@ -224,34 +223,46 @@ const Clients = memo(() => {
     window.location.href = `sms:${phone}`;
   }, [toast]);
 
-  // Export Excel
-  const handleExportExcel = useCallback(() => {
-    const exportData = clients.map(c => ({
-      Nom: c.nom,
-      Téléphone: c.telephone,
-      Email: c.email || '',
-      Statut: c.statut,
-      Véhicule: c.vehicule ? `${c.vehicule.marque} ${c.vehicule.modele}` : '',
-      'CA Total': c.ca_total,
-      Interventions: c.nombre_interventions,
-      Ville: c.adresse?.ville || '',
-      'Risque Arnaque': c.telephone_risque_arnaque || '',
-      'Action Recommandée': c.telephone_action_recommandee || '',
-      'Pays Téléphone': c.telephone_pays || '',
-      'Est Francophone': c.telephone_est_francophone ? 'Oui' : 'Non',
-      'Continent Téléphone': c.telephone_continent || '',
-    }));
+  // Export Excel (lazy load xlsx pour optimiser bundle)
+  const handleExportExcel = useCallback(async () => {
+    try {
+      // Import dynamique de xlsx uniquement au moment de l'export
+      const XLSX = await import('xlsx');
 
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Clients");
+      const exportData = clients.map(c => ({
+        Nom: c.nom,
+        Téléphone: c.telephone,
+        Email: c.email || '',
+        Statut: c.statut,
+        Véhicule: c.vehicule ? `${c.vehicule.marque} ${c.vehicule.modele}` : '',
+        'CA Total': c.ca_total,
+        Interventions: c.nombre_interventions,
+        Ville: c.adresse?.ville || '',
+        'Risque Arnaque': c.telephone_risque_arnaque || '',
+        'Action Recommandée': c.telephone_action_recommandee || '',
+        'Pays Téléphone': c.telephone_pays || '',
+        'Est Francophone': c.telephone_est_francophone ? 'Oui' : 'Non',
+        'Continent Téléphone': c.telephone_continent || '',
+      }));
 
-    XLSX.writeFile(workbook, `clients_superia_${new Date().toISOString().split('T')[0]}.xlsx`);
+      const worksheet = XLSX.utils.json_to_sheet(exportData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Clients");
 
-    toast({
-      title: "✅ Export Excel réussi",
-      description: `${clients.length} clients exportés au format Excel`,
-    });
+      XLSX.writeFile(workbook, `clients_superia_${new Date().toISOString().split('T')[0]}.xlsx`);
+
+      toast({
+        title: "✅ Export Excel réussi",
+        description: `${clients.length} clients exportés au format Excel`,
+      });
+    } catch (error) {
+      console.error('❌ Erreur export Excel:', error);
+      toast({
+        title: "❌ Erreur export",
+        description: "Impossible d'exporter les clients au format Excel",
+        variant: "destructive"
+      });
+    }
   }, [clients, toast]);
 
   const getStatusBadge = useCallback((statut: ClientStatut) => {
@@ -321,7 +332,7 @@ const Clients = memo(() => {
   }
 
   return (
-    <div className="p-4 space-y-6 min-h-screen">
+    <div className="p-4 space-y-6 min-h-screen" role="main" aria-label="Gestion des clients">
       {/* Header SUPERIA */}
       <div className="flex items-center justify-between bg-gradient-to-r from-slate-800/50 to-slate-700/50 rounded-2xl p-4 border border-slate-600">
         <div className="flex items-center gap-3">

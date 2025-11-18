@@ -194,7 +194,7 @@ const BlockedNumbersPage = memo(() => {
   }
 
   return (
-    <div className="p-4 space-y-6 min-h-screen">
+    <div className="p-4 space-y-6 min-h-screen" role="main" aria-label="Numéros bloqués">
       {/* Header */}
       <div className="flex items-center justify-between bg-gradient-to-r from-red-800/50 to-slate-800/50 rounded-2xl p-4 border border-red-600">
         <div className="flex items-center gap-3">
