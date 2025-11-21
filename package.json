@@ -17,6 +17,7 @@
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:report": "playwright show-report",
+    "test:auto": "node scripts/auto-test.js",
     "seed:clients": "tsx scripts/seedClients.ts",
     "version:bump": "node scripts/bump-version.js",
     "build:apk": "npm run version:bump && npm run build && npx cap sync android && cd android && export JAVA_HOME=/home/superia/java/jdk-21.0.5+11 && ./gradlew assembleDebug",
