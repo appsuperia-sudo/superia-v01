@@ -11,6 +11,7 @@ import { lazy, Suspense, useState, useEffect } from "react";
 import AIAssistant from "./components/AIAssistant";
 import NotificationCenter from "./components/NotificationCenter";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
+import { QuickTestButton } from "./components/QuickTestButton";
 import { ChurnNotificationProvider, ChurnNotificationToggle } from "./components/ChurnNotificationProvider";
 import { PermissionsOnboarding } from "./components/PermissionsOnboarding";
 import { permissionsService, type PermissionsState } from "./services/permissionsService";
@@ -41,6 +42,7 @@ const VoiceAssistant = lazy(() => import("./pages/VoiceAssistant"));
 const ChurnPrevention = lazy(() => import("./pages/ChurnPrevention"));
 const ScanPiece = lazy(() => import("./pages/ScanPiece"));
 const UnifiedTestPage = lazy(() => import("./pages/UnifiedTestPage"));
+const AutoTest = lazy(() => import("./pages/AutoTest"));
 const Debug = lazy(() => import("./pages/Debug"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./pages/Login"));
@@ -238,6 +240,7 @@ const App = () => {
                           <Route path="churn-prevention" element={<ChurnPrevention />} />
                           <Route path="scan-piece" element={<ScanPiece />} />
                           <Route path="unified-test-page" element={<UnifiedTestPage />} />
+                          <Route path="auto-test" element={<AutoTest />} />
                           <Route path="debug" element={<Debug />} />
                           <Route path="settings" element={<Settings />} />
                         </Route>
@@ -268,6 +271,9 @@ const App = () => {
 
                       {/* Simple Call Workflow Manager - Workflow appel simple qui marche */}
                       <SimpleCallWorkflowManager />
+
+                      {/* Quick Test Button - Bouton flottant pour tests rapides */}
+                      <QuickTestButton />
                     </Suspense>
                   </BrowserRouter>
                 )}

@@ -4,9 +4,9 @@ const config: CapacitorConfig = {
   appId: 'com.superia.com2000',
   appName: 'SUPERIA',
   webDir: 'dist',
-  version: '1.1.92',
+  version: '1.1.94',
   android: {
-    versionCode: 92
+    versionCode: 94
   },
   plugins: {
     // @capgo/capacitor-social-login - Google OAuth Configuration

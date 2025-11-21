@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { ClientStatut } from "@/types/superia";
 import { ClientDetailModal } from "@/components/ClientDetailModal";
 import { ClientFormModal } from "@/components/ClientFormModal";
-import { ContactsImportModal } from "@/components/ContactsImportModal";
+import { ContactsImportModalV2 as ContactsImportModal } from "@/components/ContactsImportModal";
 import { useClientsPaginated, useCreateClient, useUpdateClient, useDeleteClient, useClients } from "@/hooks/useClients";
 import { useInterventions } from "@/hooks/useInterventions";
 import type { Client as SupabaseClient } from "@/services/clientService";
@@ -363,7 +363,7 @@ const Clients = memo(() => {
             disabled={isImporting}
             className="border-slate-600 text-slate-300 hover:bg-slate-700 disabled:opacity-50"
           >
-            {isImporting ? <Loader2 className="animate-spin" size={16} className="md:mr-2" /> : <Smartphone size={16} className="md:mr-2" />}
+            {isImporting ? <Loader2 className="animate-spin md:mr-2" size={16} /> : <Smartphone size={16} className="md:mr-2" />}
             <span className="hidden md:inline">Import</span>
           </Button>
           <Button
@@ -682,7 +682,7 @@ const Clients = memo(() => {
             disabled={currentPage === 1 || isLoading}
             className="bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600 disabled:opacity-50"
           >
-            {isLoading ? <Loader2 className="animate-spin" size={16} className="mr-1" /> : <ChevronLeft size={16} className="mr-1" />}
+            {isLoading ? <Loader2 className="animate-spin mr-1" size={16} /> : <ChevronLeft size={16} className="mr-1" />}
             Précédent
           </Button>
 
@@ -698,7 +698,7 @@ const Clients = memo(() => {
             className="bg-slate-700/50 border-slate-600 text-slate-300 hover:bg-slate-600 disabled:opacity-50"
           >
             Suivant
-            {isLoading ? <Loader2 className="animate-spin" size={16} className="ml-1" /> : <ChevronRight size={16} className="ml-1" />}
+            {isLoading ? <Loader2 className="animate-spin ml-1" size={16} /> : <ChevronRight size={16} className="ml-1" />}
           </Button>
         </div>
       )}

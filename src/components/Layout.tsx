@@ -1,5 +1,5 @@
 import { Outlet, useLocation, Link } from "react-router-dom";
-import { Home, Users, FileText, MessageSquare, Package, Calendar, Settings, BarChart3, Globe, LogOut, Search, Mic, Brain, Menu, Wrench, Ban } from "lucide-react";
+import { Home, Users, FileText, MessageSquare, Package, Calendar, Settings, BarChart3, Globe, LogOut, Search, Mic, Brain, Menu, Wrench, Ban, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { memo, useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,6 +22,7 @@ const navItems = [
   { icon: Brain, label: "🤖 ML Churn", path: "/churn-prevention", color: "text-pink-400" },
   { icon: Globe, label: "🌐 Annonces", path: "/annonces", color: "text-orange-400" },
   { icon: BarChart3, label: "📊 Stats", path: "/statistiques", color: "text-indigo-400" },
+  { icon: Zap, label: "⚡ Tests Auto", path: "/auto-test", color: "text-yellow-300" },
   { icon: Settings, label: "⚙️ Config", path: "/settings", color: "text-gray-400" },
 ];
 
@@ -77,7 +78,7 @@ const Layout = memo(() => {
               </div>
               <div className="hidden sm:block">
                 <h1 className="text-lg md:text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                  SUPERIA V1.1.92
+                  SUPERIA V1.1.94
                 </h1>
                 <p className="text-xs text-slate-400">
                   🤖 AI-Powered
