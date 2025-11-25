@@ -359,9 +359,9 @@ class AIPredictiveService {
   async getSmartClientRecommendations(clientData: {
     id: string;
     nom: string;
-    historique: any[];
+    historique: unknown[];
     derniereIntervention: Date;
-    preferences?: any;
+    preferences?: unknown;
   }): Promise<{
     messages: string[];
     offres: Array<{

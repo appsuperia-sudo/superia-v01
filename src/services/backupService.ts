@@ -283,8 +283,8 @@ class BackupService {
   /**
    * Exporter settings localStorage
    */
-  private exportLocalStorage(): any {
-    const settings: any = {};
+  private exportLocalStorage(): Record<string, unknown> {
+    const settings: Record<string, unknown> = {};
 
     try {
       // Keys à exporter
