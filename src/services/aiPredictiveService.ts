@@ -4,6 +4,10 @@
  */
 
 import { perplexityService } from './perplexityService';
+import type { Client } from './clientService';
+import type { Intervention } from './interventionService';
+import type { Piece } from './stockService';
+import type { Facture } from './factureService';
 
 export interface InterventionPrediction {
   dureeEstimee: number; // heures
@@ -168,10 +172,10 @@ class AIPredictiveService {
    * Générer des insights business automatiques
    */
   async generateBusinessInsights(data: {
-    clients: any[];
-    interventions: any[];
-    stock: any[];
-    factures: any[];
+    clients: Client[];
+    interventions: Intervention[];
+    stock: Piece[];
+    factures: Facture[];
     periode: 'day' | 'week' | 'month';
   }): Promise<BusinessInsight[]> {
     console.log('💡 Génération insights business -', data.periode);
@@ -202,7 +206,7 @@ class AIPredictiveService {
     }
 
     // Analyser le stock
-    const stockFaible = data.stock.filter((s: any) => s.quantite <= s.seuil_alerte);
+    const stockFaible = data.stock.filter((s: Piece) => s.stock_actuel <= s.stock_minimum);
     if (stockFaible.length > 0) {
       insights.push({
         type: 'warning',
@@ -220,9 +224,9 @@ class AIPredictiveService {
     }
 
     // Analyser les factures impayées
-    const facturesImpayees = data.factures.filter((f: any) => f.statut === 'en_attente');
+    const facturesImpayees = data.factures.filter((f: Facture) => f.statut === 'en_attente');
     if (facturesImpayees.length > 0) {
-      const montantTotal = facturesImpayees.reduce((sum: number, f: any) => sum + f.montant_ttc, 0);
+      const montantTotal = facturesImpayees.reduce((sum: number, f: Facture) => sum + (f.montant_ttc || 0), 0);
       insights.push({
         type: 'warning',
         priority: 'medium',
@@ -239,8 +243,8 @@ class AIPredictiveService {
     }
 
     // Analyser les tendances positives
-    const interventionsCeMois = data.interventions.filter((i: any) => {
-      const date = new Date(i.created_at);
+    const interventionsCeMois = data.interventions.filter((i: Intervention) => {
+      const date = new Date(i.created_at || new Date());
       const now = new Date();
       return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
     });
@@ -266,7 +270,7 @@ class AIPredictiveService {
       const stats = {
         nbClients: data.clients.length,
         nbInterventions: data.interventions.length,
-        caTotal: data.factures.reduce((sum: number, f: any) => sum + (f.montant_ttc || 0), 0),
+        caTotal: data.factures.reduce((sum: number, f: Facture) => sum + (f.montant_ttc || 0), 0),
         stockFaible: stockFaible.length,
         facturesEnRetard: facturesImpayees.length,
       };

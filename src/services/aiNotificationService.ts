@@ -4,12 +4,16 @@
  */
 
 import type { Notification } from '@/components/NotificationCenter';
+import type { Client } from './clientService';
+import type { Intervention } from './interventionService';
+import type { Piece } from './stockService';
+import type { Facture } from './factureService';
 
 interface AINotificationContext {
-  clients?: any[];
-  interventions?: any[];
-  stock?: any[];
-  factures?: any[];
+  clients?: Client[];
+  interventions?: Intervention[];
+  stock?: Piece[];
+  factures?: Facture[];
 }
 
 class AINotificationService {

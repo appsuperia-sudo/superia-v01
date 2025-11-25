@@ -39,8 +39,8 @@ const Factures = memo(() => {
     if (!searchTerm) return safeFactures;
 
     const term = searchTerm.toLowerCase();
-    return safeFactures.filter((facture: any) => {
-      const clientName = facture.client ? `${facture.client.nom} ${facture.client.prenom}` : '';
+    return safeFactures.filter((facture: Facture) => {
+      const clientName = facture.client ? `${facture.client.nom} ${facture.client.prenom || ''}` : '';
       return (
         facture.numero_facture.toLowerCase().includes(term) ||
         clientName.toLowerCase().includes(term)
@@ -359,7 +359,7 @@ const Factures = memo(() => {
       {/* Factures list */}
       {!isLoading && (
         <div className="space-y-3">
-          {filteredFactures.map((facture: any) => (
+          {filteredFactures.map((facture: Facture) => (
             <Card key={facture.id} className="card-gradient hover:border-primary/50 transition-all cursor-pointer">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between mb-3">

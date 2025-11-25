@@ -14,6 +14,10 @@ import alarmService from './alarmService';
 import googleDriveService from './googleDriveService';
 import { Capacitor } from '@capacitor/core';
 import { Device } from '@capacitor/device';
+import type { Client } from './clientService';
+import type { Intervention } from './interventionService';
+import type { Piece } from './stockService';
+import type { Facture } from './factureService';
 
 export interface BackupConfig {
   enabled: boolean;
@@ -29,16 +33,16 @@ export interface BackupData {
   timestamp: number;
   device: string;
   tables: {
-    clients: any[];
-    reparations: any[];
-    interventions: any[];
-    rdv: any[];
-    factures: any[];
-    stock: any[];
-    sms: any[];
-    calls: any[];
-    photos_metadata: any[];
-    settings: any;
+    clients: Client[];
+    reparations: unknown[]; // Table non définie dans interfaces
+    interventions: Intervention[];
+    rdv: unknown[]; // Table RDV non définie
+    factures: Facture[];
+    stock: Piece[];
+    sms: unknown[]; // Table SMS non définie
+    calls: unknown[]; // Table calls non définie
+    photos_metadata: unknown[]; // Photos metadata non définie
+    settings: Record<string, unknown>; // Settings générique
   };
 }
 

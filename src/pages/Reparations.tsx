@@ -32,12 +32,12 @@ const Reparations = memo(() => {
     let filtered = Array.isArray(interventions) ? interventions : [];
 
     if (selectedStatut !== "all") {
-      filtered = filtered.filter((i: any) => i.statut === selectedStatut);
+      filtered = filtered.filter((i: Intervention) => i.statut === selectedStatut);
     }
 
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
-      filtered = filtered.filter((i: any) =>
+      filtered = filtered.filter((i: Intervention) =>
         i.numero_intervention?.toLowerCase().includes(term) ||
         i.reference_commodo?.toLowerCase().includes(term) ||
         i.probleme_reporte?.toLowerCase().includes(term) ||
@@ -196,7 +196,7 @@ const Reparations = memo(() => {
       {/* Liste interventions */}
       {!isLoading && (
         <div className="space-y-3">
-          {filteredInterventions.map((intervention: any) => (
+          {filteredInterventions.map((intervention: Intervention) => (
             <Card key={intervention.id} className="bg-gradient-to-br from-slate-800 to-slate-700 border-slate-600 hover:border-slate-500 transition-all cursor-pointer">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between mb-3">
