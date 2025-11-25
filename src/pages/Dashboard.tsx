@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useClientStats, useVIPClients, useClients } from "@/hooks/useClients";
 import DashboardFilters from '@/components/DashboardFilters';
-import { useState } from 'react';
+import { useState, memo } from 'react';
 import { useInterventionStats, useInterventions } from "@/hooks/useInterventions";
 import { useNavigate } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
@@ -19,7 +19,7 @@ import { MonthOverview } from '@/components/MonthOverview';
 
 const DashboardCharts = lazy(() => import('@/components/DashboardCharts'));
 
-export default function Dashboard() {
+const Dashboard = memo(() => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [clientFilters, setClientFilters] = useState<{ continent?: string; isFrancophone?: boolean; riskLevel?: string }>({});
@@ -352,4 +352,8 @@ export default function Dashboard() {
       </Card>
     </div>
   );
-}
+});
+
+Dashboard.displayName = 'Dashboard';
+
+export default Dashboard;
