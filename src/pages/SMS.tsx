@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo } from "react";
 import { Send, Bot, Clock, CheckCircle, Users, MessageSquare, Sparkles, Loader2, Trash2, RefreshCw, Inbox } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,7 @@ const SMS_TEMPLATES = {
   garantie_rappel: "Bonjour {nom}, votre commodo réparé il y a {mois} mois est toujours sous garantie. Tout fonctionne bien ?",
 };
 
-export default function SMS() {
+const SMS = memo(() => {
   const { toast } = useToast();
   const { data: clientsData } = useClients();
 
@@ -530,4 +530,8 @@ export default function SMS() {
       </Card>
     </div>
   );
-}
+});
+
+SMS.displayName = 'SMS';
+
+export default SMS;

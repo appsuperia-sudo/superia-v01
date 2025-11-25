@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, memo } from "react";
 import { Calendar, Clock, Plus, MapPin, User, Phone, Settings2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useClients } from "@/hooks/useClients";
 
-const Planning = () => {
+const Planning = memo(() => {
   const { toast } = useToast();
   const { data: clientsData } = useClients();
 
@@ -433,6 +433,8 @@ const Planning = () => {
       )}
     </div>
   );
-};
+});
+
+Planning.displayName = 'Planning';
 
 export default Planning;

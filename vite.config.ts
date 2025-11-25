@@ -22,6 +22,13 @@ export default defineConfig(({ mode }) => ({
     cssCodeSplit: true,
     sourcemap: false,
 
+    // Retirer console.log en production (garde error/warn)
+    esbuildOptions: {
+      drop: mode === 'production' ? ['console'] : [],
+      // Alternative plus fine (garde error/warn) :
+      // pure: mode === 'production' ? ['console.log', 'console.info', 'console.debug'] : [],
+    },
+
     rollupOptions: {
       output: {
         manualChunks: {

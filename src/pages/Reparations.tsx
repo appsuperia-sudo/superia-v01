@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, memo } from "react";
 import { Plus, Search, Clock, CheckCircle, AlertTriangle, Wrench, Package, Calendar, Euro, Loader2, Camera } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { RepairPhotosModal } from "@/components/RepairPhotosModal";
 import { useInterventions, useInterventionStats } from "@/hooks/useInterventions";
 import type { Intervention } from "@/services/interventionService";
 
-export default function Reparations() {
+const Reparations = memo(() => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatut, setSelectedStatut] = useState<Intervention['statut'] | "all">("all");
   const [formModalOpen, setFormModalOpen] = useState(false);
@@ -333,4 +333,8 @@ export default function Reparations() {
       )}
     </div>
   );
-}
+});
+
+Reparations.displayName = 'Reparations';
+
+export default Reparations;

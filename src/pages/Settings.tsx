@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo } from "react";
 import packageJson from "../../package.json";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import ApiMonitoringDashboard from "@/components/ApiMonitoringDashboard";
 import { PermissionsManager } from "@/components/PermissionsManager";
 
-export default function Settings() {
+const Settings = memo(() => {
   const { toast } = useToast();
   const { user, signOut } = useAuth();
   const [theme, setTheme] = useState(() => {
@@ -879,4 +879,8 @@ export default function Settings() {
       </Card>
     </div>
   );
-}
+});
+
+Settings.displayName = 'Settings';
+
+export default Settings;

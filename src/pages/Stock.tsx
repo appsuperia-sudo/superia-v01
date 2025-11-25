@@ -1,4 +1,4 @@
-import { useState, useMemo, lazy, Suspense } from "react";
+import { useState, useMemo, lazy, Suspense, memo } from "react";
 import { Package, Plus, Search, AlertTriangle, Loader2, Filter, X, History, ChevronDown, ScanLine, ScanText } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ type StockStatusFilter = "all" | "rupture" | "faible" | "ok";
 type CategoryFilter = "all" | string;
 type SortBy = "nom" | "quantite" | "valeur" | "statut";
 
-export default function Stock() {
+const Stock = memo(() => {
   const [searchTerm, setSearchTerm] = useState("");
   const [showAIOptimizer, setShowAIOptimizer] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StockStatusFilter>("all");
@@ -493,4 +493,8 @@ export default function Stock() {
       />
     </div>
   );
-}
+});
+
+Stock.displayName = 'Stock';
+
+export default Stock;

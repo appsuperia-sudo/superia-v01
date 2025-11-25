@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, lazy, Suspense } from "react";
+import { useState, useMemo, useEffect, lazy, Suspense, memo } from "react";
 import { Plus, Search, Euro, Clock, CheckCircle, AlertCircle, Loader2, FileDown, Mail } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { emailService } from "@/services/emailService";
 
 const SmartInvoiceGenerator = lazy(() => import("@/components/SmartInvoiceGenerator"));
 
-export default function Factures() {
+const Factures = memo(() => {
   const [searchTerm, setSearchTerm] = useState("");
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [showAIGenerator, setShowAIGenerator] = useState(false);
@@ -452,4 +452,8 @@ export default function Factures() {
       />
     </div>
   );
-}
+});
+
+Factures.displayName = 'Factures';
+
+export default Factures;
