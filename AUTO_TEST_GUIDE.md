@@ -8,10 +8,26 @@ Système de tests automatiques qui **lance les tests tout seul** après chaque g
 
 ## 🚀 Utilisation (pour Claude Code)
 
-### Après chaque gros changement de code :
+### Tests basiques (sans logs Android)
 
 ```bash
 npm run test:auto
+```
+
+### Tests avec capture logs Android (RECOMMANDÉ)
+
+```bash
+npm run test:auto -- --capture-logs
+# ou
+npm run test:auto -- -l
+```
+
+### Tests avec corrections automatiques (ULTRA MODE)
+
+```bash
+npm run test:auto -- --capture-logs --auto-fix
+# ou
+npm run test:auto -- -l -f
 ```
 
 **Le script va** :
@@ -21,10 +37,13 @@ npm run test:auto
 4. ✅ Vérifier toutes les pages
 5. ✅ Détecter boutons sans action
 6. ✅ Capturer erreurs console
-7. ✅ Générer rapport
-8. ✅ Arrêter serveur automatiquement
+7. 📱 **[NOUVEAU]** Capturer logs Android en temps réel (si -l)
+8. 🔍 **[NOUVEAU]** Analyser erreurs détectées (API, React, etc.)
+9. 🔧 **[NOUVEAU]** Appliquer fixes automatiques (si -f)
+10. ✅ Générer rapports (console + JSON)
+11. ✅ Arrêter serveur automatiquement
 
-**Résultat** : Rapport console + rapport HTML dans `test-results/auto/`
+**Résultat** : Rapport console + `.auto-test-report.json` + `.auto-test-fixes.json`
 
 ---
 

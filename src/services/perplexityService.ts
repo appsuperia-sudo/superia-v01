@@ -23,9 +23,9 @@ interface CacheEntry {
 
 const responseCache = new Map<string, CacheEntry>();
 
-// Modèles disponibles avec leurs capacités
+// Modèles disponibles avec leurs capacités (UPDATED 2025-01)
 export const PERPLEXITY_MODELS = {
-  SONAR_LARGE: 'sonar-large-online', // Précision max, recherche web
+  SONAR_PRO: 'sonar-pro', // Modèle Pro avec recherche web (remplace sonar-large-online)
   SONAR_SMALL: 'llama-3.1-sonar-small-128k-online', // Rapide, économique
   SONAR_HUGE: 'llama-3.1-sonar-huge-128k-online', // Ultra puissant
   LLAMA_70B: 'llama-3.1-70b-instruct', // Offline, rapide
@@ -120,7 +120,7 @@ class PerplexityService {
    */
   async chat(
     messages: PerplexityMessage[],
-    model = PERPLEXITY_MODELS.SONAR_LARGE,
+    model = PERPLEXITY_MODELS.SONAR_PRO,
     options: {
       useCache?: boolean;
       cacheTTL?: number;
@@ -751,7 +751,7 @@ Génère un rapport complet avec analyse et recommandations.`;
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
       ],
-      PERPLEXITY_MODELS.SONAR_LARGE,
+      PERPLEXITY_MODELS.SONAR_PRO,
       { maxTokens: 3000 }
     );
 
@@ -803,7 +803,7 @@ Réponds en JSON:
           content: `Analyse les tendances du secteur: ${secteur}\nFocus sur les petits artisans et indépendants.`,
         },
       ],
-      PERPLEXITY_MODELS.SONAR_LARGE // Utilise la recherche web
+      PERPLEXITY_MODELS.SONAR_PRO // Utilise la recherche web
     );
 
     try {

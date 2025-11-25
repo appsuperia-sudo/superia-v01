@@ -43,6 +43,7 @@ const ChurnPrevention = lazy(() => import("./pages/ChurnPrevention"));
 const ScanPiece = lazy(() => import("./pages/ScanPiece"));
 const UnifiedTestPage = lazy(() => import("./pages/UnifiedTestPage"));
 const AutoTest = lazy(() => import("./pages/AutoTest"));
+const Backups = lazy(() => import("./pages/Backups"));
 const Debug = lazy(() => import("./pages/Debug"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./pages/Login"));
@@ -241,6 +242,7 @@ const App = () => {
                           <Route path="scan-piece" element={<ScanPiece />} />
                           <Route path="unified-test-page" element={<UnifiedTestPage />} />
                           <Route path="auto-test" element={<AutoTest />} />
+                          <Route path="backups" element={<Backups />} />
                           <Route path="debug" element={<Debug />} />
                           <Route path="settings" element={<Settings />} />
                         </Route>

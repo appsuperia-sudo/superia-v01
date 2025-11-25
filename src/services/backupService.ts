@@ -9,10 +9,11 @@
  * - Permission: FOREGROUND_SERVICE_DATA_SYNC
  */
 
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/integrations/supabase/client';
 import alarmService from './alarmService';
 import googleDriveService from './googleDriveService';
 import { Capacitor } from '@capacitor/core';
+import { Device } from '@capacitor/device';
 
 export interface BackupConfig {
   enabled: boolean;
@@ -29,9 +30,11 @@ export interface BackupData {
   device: string;
   tables: {
     clients: any[];
+    reparations: any[];
     interventions: any[];
     rdv: any[];
     factures: any[];
+    stock: any[];
     sms: any[];
     calls: any[];
     photos_metadata: any[];
@@ -199,12 +202,14 @@ class BackupService {
       const deviceInfo = await this.getDeviceInfo();
 
       // Exporter tables
-      const [clients, interventions, rdv, factures, sms, calls, photosMetadata] =
+      const [clients, reparations, interventions, rdv, factures, stock, sms, calls, photosMetadata] =
         await Promise.all([
           this.exportTable('clients'),
+          this.exportTable('reparations'),
           this.exportTable('interventions'),
           this.exportTable('rdv'),
           this.exportTable('factures'),
+          this.exportTable('stock'),
           this.exportTable('sms_history'),
           this.exportTable('calls_history'),
           this.exportTable('photos_metadata'),
@@ -219,9 +224,11 @@ class BackupService {
         device: deviceInfo,
         tables: {
           clients: clients || [],
+          reparations: reparations || [],
           interventions: interventions || [],
           rdv: rdv || [],
           factures: factures || [],
+          stock: stock || [],
           sms: sms || [],
           calls: calls || [],
           photos_metadata: photosMetadata || [],
@@ -231,9 +238,11 @@ class BackupService {
 
       console.log('[BackupService] ✅ Export terminé:', {
         clients: backupData.tables.clients.length,
+        reparations: backupData.tables.reparations.length,
         interventions: backupData.tables.interventions.length,
         rdv: backupData.tables.rdv.length,
         factures: backupData.tables.factures.length,
+        stock: backupData.tables.stock.length,
         sms: backupData.tables.sms.length,
         calls: backupData.tables.calls.length,
         photos: backupData.tables.photos_metadata.length,
@@ -308,7 +317,6 @@ class BackupService {
   private async getDeviceInfo(): Promise<string> {
     try {
       if (this.isNative) {
-        const { Device } = await import('@capacitor/device');
         const info = await Device.getInfo();
         return `${info.manufacturer} ${info.model}`;
       } else {
