@@ -18,7 +18,7 @@ export interface AlarmRecord {
   title: string;
   message: string;
   timestamp: number;
-  data?: any;
+  data?: Record<string, unknown>; // Données contextuelles de l'alarme
   relatedId?: string; // ID du RDV/colis/facture
   status: 'scheduled' | 'triggered' | 'cancelled';
 }
@@ -29,7 +29,7 @@ interface AlarmScheduleOptions {
   title: string;
   message: string;
   timestamp: number;
-  data?: any;
+  data?: Record<string, unknown>; // Données contextuelles
 }
 
 class AlarmService {

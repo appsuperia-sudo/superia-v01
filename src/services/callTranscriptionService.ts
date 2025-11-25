@@ -120,10 +120,11 @@ class CallTranscriptionService {
 
       console.log('🎤 Transcription démarrée:', phoneNumber);
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erreur démarrage transcription:', error);
       if (this.listeners.onError) {
-        this.listeners.onError(error.message || 'Erreur démarrage transcription');
+        const message = error instanceof Error ? error.message : 'Erreur démarrage transcription';
+        this.listeners.onError(message);
       }
       throw error;
     }
@@ -163,10 +164,11 @@ class CallTranscriptionService {
 
       return result;
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erreur arrêt transcription:', error);
       if (this.listeners.onError) {
-        this.listeners.onError(error.message || 'Erreur arrêt transcription');
+        const message = error instanceof Error ? error.message : 'Erreur arrêt transcription';
+        this.listeners.onError(message);
       }
       throw error;
     }

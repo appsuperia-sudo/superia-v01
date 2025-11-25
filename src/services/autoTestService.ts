@@ -105,7 +105,7 @@ class AutoTestService {
     this.consoleErrors = [];
 
     // Override console.error
-    console.error = (...args: any[]) => {
+    console.error = (...args: unknown[]) => {
       this.consoleErrors.push({
         type: 'error',
         message: args.map(arg =>
@@ -117,7 +117,7 @@ class AutoTestService {
     };
 
     // Override console.warn
-    console.warn = (...args: any[]) => {
+    console.warn = (...args: unknown[]) => {
       this.consoleErrors.push({
         type: 'warn',
         message: args.map(arg =>

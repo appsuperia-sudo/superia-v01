@@ -352,7 +352,7 @@ Réponds en JSON:
   /**
    * Assistant conversationnel général
    */
-  async assistant(question: string, contexte?: any): Promise<string> {
+  async assistant(question: string, contexte?: unknown): Promise<string> {
     console.log('💡 Assistant IA - Question:', question.substring(0, 50) + '...');
 
     const systemPrompt = `Tu es l'assistant IA de SUPERIA, application de gestion pour artisan réparateur de commodos COM2000.
@@ -725,7 +725,7 @@ Réponds en JSON:
   /**
    * Génération de rapport automatique
    */
-  async generateReport(type: 'daily' | 'weekly' | 'monthly', data: any): Promise<{
+  async generateReport(type: 'daily' | 'weekly' | 'monthly', data: unknown): Promise<{
     titre: string;
     resume: string;
     sections: Array<{

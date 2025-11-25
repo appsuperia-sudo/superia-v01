@@ -81,7 +81,7 @@ class StorageService {
         filename,
         size: blob.size
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur uploadInterventionPhoto:', error);
       throw error;
     }
@@ -102,7 +102,7 @@ class StorageService {
       if (error) throw error;
 
       console.log('✅ Photo supprimée');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur deletePhoto:', error);
       throw error;
     }
@@ -122,7 +122,7 @@ class StorageService {
       if (error) throw error;
 
       return data.map(file => `${interventionId}/${file.name}`);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur listInterventionPhotos:', error);
       return [];
     }
@@ -156,7 +156,7 @@ class StorageService {
           console.log('✅ Bucket créé');
         }
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.warn('⚠️ ensureBucketExists:', error.message);
     }
   }

@@ -10,7 +10,7 @@ interface LogEntry {
   timestamp: string;
   level: LogLevel;
   message: string;
-  data?: any;
+  data?: unknown;
   context?: string;
 }
 
@@ -28,7 +28,7 @@ class Logger {
   /**
    * Log debug - Uniquement en développement
    */
-  debug(message: string, data?: any, context?: string): void {
+  debug(message: string, data?: unknown, context?: string): void {
     if (!this.isDevelopment) return;
 
     const entry: LogEntry = {
@@ -46,7 +46,7 @@ class Logger {
   /**
    * Log info - En développement ET production (limité)
    */
-  info(message: string, data?: any, context?: string): void {
+  info(message: string, data?: unknown, context?: string): void {
     const entry: LogEntry = {
       timestamp: new Date().toISOString(),
       level: 'info',
@@ -68,7 +68,7 @@ class Logger {
   /**
    * Log warning - Toujours loggé
    */
-  warn(message: string, data?: any, context?: string): void {
+  warn(message: string, data?: unknown, context?: string): void {
     const entry: LogEntry = {
       timestamp: new Date().toISOString(),
       level: 'warn',
@@ -115,7 +115,7 @@ class Logger {
   /**
    * Sanitiser données sensibles
    */
-  private sanitizeData(data: any): any {
+  private sanitizeData(data: unknown): unknown {
     if (!data) return undefined;
 
     // En production, ne jamais logger les données complètes
@@ -153,7 +153,7 @@ class Logger {
   /**
    * Sanitiser erreurs
    */
-  private sanitizeError(error: any): any {
+  private sanitizeError(error: unknown): unknown {
     if (!error) return undefined;
 
     if (error instanceof Error) {
@@ -250,7 +250,7 @@ class Logger {
   /**
    * Méthode spéciale: Log tentative suspecte
    */
-  logSuspiciousActivity(activity: string, details?: any): void {
+  logSuspiciousActivity(activity: string, details?: unknown): void {
     const entry: LogEntry = {
       timestamp: new Date().toISOString(),
       level: 'warn',

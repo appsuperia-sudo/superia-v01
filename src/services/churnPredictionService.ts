@@ -18,6 +18,7 @@ import {
   ChurnStats,
   ChurnModelConfig,
   ChurnRiskFactors,
+  RFMScore,
 } from '@/types/churn';
 import { Client } from '@/types/superia';
 
@@ -177,7 +178,7 @@ class ChurnPredictionService {
       : 0;
 
     // Stats par segment
-    const by_segment: any = {};
+    const by_segment: Record<string, { count: number; avg_risk: number }> = {};
     const segments = [
       'champions', 'loyal_customers', 'potential_loyalist', 'new_customers',
       'promising', 'need_attention', 'about_to_sleep', 'at_risk',
@@ -214,7 +215,7 @@ class ChurnPredictionService {
    */
   private async generateAIInsights(
     client: Client,
-    rfm: any,
+    rfm: RFMScore,
     churn_risk: number
   ): Promise<string[]> {
     console.log('🧠 Génération insights IA pour:', client.nom);

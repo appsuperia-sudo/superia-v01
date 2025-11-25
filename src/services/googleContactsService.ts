@@ -15,6 +15,31 @@ export interface ContactInfo {
   organization: string | null;
 }
 
+// Google People API types
+interface GooglePersonName {
+  displayName?: string;
+}
+
+interface GooglePhoneNumber {
+  value: string;
+}
+
+interface GoogleEmailAddress {
+  value: string;
+}
+
+interface GoogleOrganization {
+  name?: string;
+}
+
+interface GooglePerson {
+  resourceName: string;
+  names?: GooglePersonName[];
+  phoneNumbers?: GooglePhoneNumber[];
+  emailAddresses?: GoogleEmailAddress[];
+  organizations?: GoogleOrganization[];
+}
+
 export interface GoogleAuthState {
   accessToken: string | null;
   idToken: string | null;
@@ -53,13 +78,13 @@ async function fetchGoogleContacts(accessToken: string, pageSize: number = 500):
   }
 
   const data = await response.json();
-  const connections = data.connections || [];
+  const connections: GooglePerson[] = data.connections || [];
   console.log(`[useGoogleContacts] ${connections.length} contacts Google récupérés.`);
-  return connections.map((person: any) => ({
+  return connections.map((person: GooglePerson) => ({
     id: person.resourceName,
     name: person.names?.[0]?.displayName || 'Nom inconnu',
-    phoneNumbers: person.phoneNumbers?.map((pn: any) => pn.value) || [],
-    emails: person.emailAddresses?.map((ea: any) => ea.value) || [],
+    phoneNumbers: person.phoneNumbers?.map((pn: GooglePhoneNumber) => pn.value) || [],
+    emails: person.emailAddresses?.map((ea: GoogleEmailAddress) => ea.value) || [],
     organization: person.organizations?.[0]?.name || null,
   }));
 }

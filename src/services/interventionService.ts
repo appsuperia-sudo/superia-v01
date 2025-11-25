@@ -12,7 +12,7 @@ export interface Intervention {
   probleme_reporte: string;
   diagnostic?: string;
   solution?: string;
-  tests_effectues?: any;
+  tests_effectues?: unknown;
   date_reception: string;
   date_debut_travail?: string;
   date_fin_travail?: string;

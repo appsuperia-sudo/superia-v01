@@ -204,7 +204,13 @@ class ContactsFormatService {
       return { pannes: [] };
     }
 
-    const result: any = { pannes: [] };
+    const result: {
+      reference?: string;
+      vehicule?: string;
+      pannes: string[];
+      lieu?: string;
+      tarif?: number;
+    } = { pannes: [] };
     let i = 1;
 
     // Reference (toujours en position 1)

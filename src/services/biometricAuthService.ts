@@ -8,6 +8,7 @@
 import { NativeBiometric, BiometryType } from 'capacitor-native-biometric';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
+import type { User } from '@supabase/supabase-js';
 
 export interface BiometricCredentials {
   username: string;
@@ -152,7 +153,7 @@ class BiometricAuthService {
   /**
    * Login avec biométrie
    */
-  async loginWithBiometric(): Promise<{ success: boolean; user?: any }> {
+  async loginWithBiometric(): Promise<{ success: boolean; user?: User }> {
     try {
       // Vérifier disponibilité
       const availability = await this.isAvailable();

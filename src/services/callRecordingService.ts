@@ -182,7 +182,10 @@ class CallRecordingService {
         .single();
 
       if (client) {
-        const updates: any = {};
+        const updates: {
+          caller_id_name?: string;
+          caller_id_photo_url?: string;
+        } = {};
 
         // Mettre à jour le nom d'identification si une nouvelle valeur est fournie
         if (callerName) {
