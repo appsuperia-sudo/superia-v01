@@ -9,7 +9,10 @@ export default defineConfig(({ mode }) => ({
     host: "::",
     port: 5173,
   },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [
+    react(),
+    mode === "development" && componentTagger()
+  ].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -22,11 +25,10 @@ export default defineConfig(({ mode }) => ({
     cssCodeSplit: true,
     sourcemap: false,
 
-    // Retirer console.log en production (garde error/warn)
+    // Retirer tous console.* en production (optimisation taille + performance)
+    // Note: Retire aussi error/warn. Pour logs production, utiliser service monitoring (Sentry, etc.)
     esbuildOptions: {
-      drop: mode === 'production' ? ['console'] : [],
-      // Alternative plus fine (garde error/warn) :
-      // pure: mode === 'production' ? ['console.log', 'console.info', 'console.debug'] : [],
+      drop: mode === 'production' ? ['console', 'debugger'] : [],
     },
 
     rollupOptions: {
