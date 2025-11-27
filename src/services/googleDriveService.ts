@@ -9,6 +9,7 @@
  */
 
 import { Capacitor } from '@capacitor/core';
+import { localStorageService } from '@/services/localStorageService';
 // FIXME: Package 'capacitor-native-google-one-tap-signin' pas encore installé
 // TODO Jo: Installer package après config Google Cloud Console (OAuth Android Client ID)
 // import { GoogleOneTapAuth } from 'capacitor-native-google-one-tap-signin';
@@ -196,9 +197,9 @@ class GoogleDriveService {
     this.tokenExpiry = null;
     this.superiaFolderId = null;
 
-    localStorage.removeItem('superia_gdrive_token');
-    localStorage.removeItem('superia_gdrive_token_expiry');
-    localStorage.removeItem('superia_gdrive_folder_id');
+    localStorageService.remove('superia_gdrive_token');
+    localStorageService.remove('superia_gdrive_token_expiry');
+    localStorageService.remove('superia_gdrive_folder_id');
   }
 
   /**
@@ -206,10 +207,10 @@ class GoogleDriveService {
    */
   private saveToken() {
     if (this.accessToken) {
-      localStorage.setItem('superia_gdrive_token', this.accessToken);
+      localStorageService.set('superia_gdrive_token', this.accessToken);
     }
     if (this.tokenExpiry) {
-      localStorage.setItem('superia_gdrive_token_expiry', this.tokenExpiry.toString());
+      localStorageService.set('superia_gdrive_token_expiry', this.tokenExpiry);
     }
   }
 
@@ -218,12 +219,12 @@ class GoogleDriveService {
    */
   private loadToken() {
     try {
-      const token = localStorage.getItem('superia_gdrive_token');
-      const expiry = localStorage.getItem('superia_gdrive_token_expiry');
-      const folderId = localStorage.getItem('superia_gdrive_folder_id');
+      const token = localStorageService.get<string>('superia_gdrive_token');
+      const expiry = localStorageService.get<number>('superia_gdrive_token_expiry');
+      const folderId = localStorageService.get<string>('superia_gdrive_folder_id');
 
       if (token) this.accessToken = token;
-      if (expiry) this.tokenExpiry = parseInt(expiry, 10);
+      if (expiry) this.tokenExpiry = expiry;
       if (folderId) this.superiaFolderId = folderId;
 
       if (this.isAuthenticated()) {
@@ -260,7 +261,7 @@ class GoogleDriveService {
       if (existing) {
         console.log('[GoogleDrive] ✅ Dossier trouvé:', existing.id);
         this.superiaFolderId = existing.id;
-        localStorage.setItem('superia_gdrive_folder_id', existing.id);
+        localStorageService.set('superia_gdrive_folder_id', existing.id);
         return existing.id;
       }
 
@@ -270,7 +271,7 @@ class GoogleDriveService {
       console.log('[GoogleDrive] ✅ Dossier créé:', created.id);
 
       this.superiaFolderId = created.id;
-      localStorage.setItem('superia_gdrive_folder_id', created.id);
+      localStorageService.set('superia_gdrive_folder_id', created.id);
 
       return created.id;
     } catch (error) {

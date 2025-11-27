@@ -7,6 +7,7 @@
  * - Création événements auto
  */
 
+import { localStorageService } from '@/services/localStorageService';
 import CalendarPlugin, { type CalendarEvent, type Calendar } from '@/plugins/CalendarPlugin';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/lib/supabase';
@@ -53,15 +54,15 @@ class CalendarService {
   // ===========================
 
   private loadSettings() {
-    const saved = localStorage.getItem('superia_calendar_settings');
+    const saved = localStorageService.get<Partial<CalendarSettings>>('superia_calendar_settings');
     if (saved) {
-      this.settings = { ...this.settings, ...JSON.parse(saved) };
+      this.settings = { ...this.settings, ...saved };
     }
   }
 
   saveSettings(settings: Partial<CalendarSettings>) {
     this.settings = { ...this.settings, ...settings };
-    localStorage.setItem('superia_calendar_settings', JSON.stringify(this.settings));
+    localStorageService.set('superia_calendar_settings', this.settings);
     console.log('[CalendarService] Settings saved:', this.settings);
   }
 
@@ -249,9 +250,9 @@ class CalendarService {
       // Pour l'instant, stockage localStorage
       const key = `rdv_event_${rdvId}`;
       if (eventId) {
-        localStorage.setItem(key, eventId);
+        localStorageService.set(key, eventId);
       } else {
-        localStorage.removeItem(key);
+        localStorageService.remove(key);
       }
     } catch (error) {
       console.error('[CalendarService] Error linking event:', error);

@@ -8,7 +8,7 @@ import { Mic, Square, Play, Pause, Trash2, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { voiceRecorderService, VoiceNote } from '@/services/voiceRecorderService';
-import { toast } from 'sonner';
+import { notificationService } from '@/services/notificationService';
 
 interface VoiceRecorderWidgetProps {
   interventionId: string;
@@ -54,13 +54,13 @@ export function VoiceRecorderWidget({ interventionId, onNoteAdded }: VoiceRecord
         setIsRecording(true);
         setIsPaused(false);
         setDuration(0);
-        toast.success('🎤 Enregistrement démarré');
+        notificationService.success('🎤 Enregistrement démarré');
       } else {
-        toast.error('Impossible de démarrer l\'enregistrement');
+        notificationService.error('Impossible de démarrer l\'enregistrement');
       }
     } catch (error: any) {
       console.error('Erreur démarrage enregistrement:', error);
-      toast.error(error.message || 'Erreur enregistrement');
+      notificationService.error(error.message || 'Erreur enregistrement');
     } finally {
       setLoading(false);
     }
@@ -77,7 +77,7 @@ export function VoiceRecorderWidget({ interventionId, onNoteAdded }: VoiceRecord
         setIsPaused(false);
         setDuration(0);
         await loadVoiceNotes();
-        toast.success('✅ Note vocale enregistrée');
+        notificationService.success('✅ Note vocale enregistrée');
 
         if (onNoteAdded) {
           onNoteAdded(note);
@@ -85,7 +85,7 @@ export function VoiceRecorderWidget({ interventionId, onNoteAdded }: VoiceRecord
       }
     } catch (error) {
       console.error('Erreur arrêt enregistrement:', error);
-      toast.error('Erreur sauvegarde note vocale');
+      notificationService.error('Erreur sauvegarde note vocale');
     } finally {
       setLoading(false);
     }
@@ -95,7 +95,7 @@ export function VoiceRecorderWidget({ interventionId, onNoteAdded }: VoiceRecord
     try {
       await voiceRecorderService.pauseRecording();
       setIsPaused(true);
-      toast.info('⏸️ Enregistrement en pause');
+      notificationService.info('⏸️ Enregistrement en pause');
     } catch (error) {
       console.error('Erreur pause:', error);
     }
@@ -105,7 +105,7 @@ export function VoiceRecorderWidget({ interventionId, onNoteAdded }: VoiceRecord
     try {
       await voiceRecorderService.resumeRecording();
       setIsPaused(false);
-      toast.info('▶️ Enregistrement repris');
+      notificationService.info('▶️ Enregistrement repris');
     } catch (error) {
       console.error('Erreur reprise:', error);
     }
@@ -118,11 +118,11 @@ export function VoiceRecorderWidget({ interventionId, onNoteAdded }: VoiceRecord
       const success = await voiceRecorderService.deleteVoiceNote(noteId);
       if (success) {
         await loadVoiceNotes();
-        toast.success('Note vocale supprimée');
+        notificationService.success('Note vocale supprimée');
       }
     } catch (error) {
       console.error('Erreur suppression:', error);
-      toast.error('Erreur suppression note vocale');
+      notificationService.error('Erreur suppression note vocale');
     }
   };
 

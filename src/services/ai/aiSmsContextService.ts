@@ -14,6 +14,7 @@ import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
 import { aiSmsAnalysisService, SMS, SmsAnalysisResult } from './aiSmsAnalysisService';
 import SMSReceiver from '@/plugins/SMSReceiver';
+import { localStorageService } from '@/services/localStorageService';
 
 export interface SmsTimeline {
   clientId: string;
@@ -450,7 +451,7 @@ class AiSmsContextService {
    */
   private async loadLastCheckTimestamp(): Promise<void> {
     try {
-      const stored = localStorage.getItem('aiSmsContext_lastCheck');
+      const stored = localStorageService.get<string>('aiSmsContext_lastCheck');
       if (stored) {
         this.lastCheckTimestamp = new Date(stored);
       }
@@ -462,7 +463,7 @@ class AiSmsContextService {
   private updateLastCheckTimestamp(date: Date): void {
     try {
       this.lastCheckTimestamp = date;
-      localStorage.setItem('aiSmsContext_lastCheck', date.toISOString());
+      localStorageService.set('aiSmsContext_lastCheck', date.toISOString());
     } catch (error) {
       console.warn('Erreur sauvegarde lastCheckTimestamp:', error);
     }
@@ -473,7 +474,7 @@ class AiSmsContextService {
    */
   resetLastCheck(): void {
     this.lastCheckTimestamp = null;
-    localStorage.removeItem('aiSmsContext_lastCheck');
+    localStorageService.remove('aiSmsContext_lastCheck');
     console.log('🔄 Last check timestamp réinitialisé');
   }
 }

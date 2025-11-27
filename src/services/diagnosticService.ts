@@ -3,6 +3,8 @@
  * Permet de capturer toutes les erreurs de l'app pour debug
  */
 
+import { localStorageService } from '@/services/localStorageService';
+
 export interface ErrorLog {
   id: string;
   timestamp: number;
@@ -143,7 +145,7 @@ class DiagnosticService {
 
     // Sauvegarder dans localStorage pour persistence
     try {
-      localStorage.setItem('superia-diagnostic-errors', JSON.stringify(this.errors));
+      localStorageService.set('superia-diagnostic-errors', this.errors);
     } catch (error) {
       console.error('[Diagnostic] Impossible de sauvegarder les erreurs:', error);
     }
@@ -174,10 +176,9 @@ class DiagnosticService {
    */
   loadErrorsFromStorage(): ErrorLog[] {
     try {
-      const stored = localStorage.getItem('superia-diagnostic-errors');
+      const stored = localStorageService.get<ErrorLog[]>('superia-diagnostic-errors');
       if (stored) {
-        const parsed = JSON.parse(stored);
-        this.errors = Array.isArray(parsed) ? parsed : [];
+        this.errors = Array.isArray(stored) ? stored : [];
         return this.errors;
       }
     } catch (error) {
@@ -192,7 +193,7 @@ class DiagnosticService {
   clearErrors(): void {
     this.errors = [];
     try {
-      localStorage.removeItem('superia-diagnostic-errors');
+      localStorageService.remove('superia-diagnostic-errors');
     } catch (error) {
       console.error('[Diagnostic] Impossible de vider les erreurs:', error);
     }

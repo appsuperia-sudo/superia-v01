@@ -8,6 +8,7 @@
  * - Galerie par client
  */
 
+import { localStorageService } from '@/services/localStorageService';
 import { Camera, CameraResultType, CameraSource, Photo } from '@capacitor/camera';
 import { Capacitor } from '@capacitor/core';
 import { BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
@@ -156,7 +157,7 @@ class CameraService {
     clientPhotos.push(metadata);
     this.photos.set(metadata.clientId, clientPhotos);
     const toSave = clientPhotos.map(p => ({ ...p, base64: undefined }));
-    localStorage.setItem(`superia_photos_${metadata.clientId}`, JSON.stringify(toSave));
+    localStorageService.set(`superia_photos_${metadata.clientId}`, toSave);
     console.log('[CameraService] Photo sauvegardée:', metadata.id);
   }
 
@@ -174,7 +175,7 @@ class CameraService {
       const clientPhotos = this.photos.get(clientId) || [];
       const filtered = clientPhotos.filter(p => p.id !== photoId);
       this.photos.set(clientId, filtered);
-      localStorage.setItem(`superia_photos_${clientId}`, JSON.stringify(filtered));
+      localStorageService.set(`superia_photos_${clientId}`, filtered);
       console.log('[CameraService] ✅ Photo supprimée:', photoId);
       return true;
     } catch (error) {
@@ -188,10 +189,9 @@ class CameraService {
       const keys = Object.keys(localStorage).filter(k => k.startsWith('superia_photos_'));
       for (const key of keys) {
         const clientId = key.replace('superia_photos_', '');
-        const data = localStorage.getItem(key);
+        const data = localStorageService.get<PhotoMetadata[]>(key);
         if (data) {
-          const photos: PhotoMetadata[] = JSON.parse(data);
-          this.photos.set(clientId, photos);
+          this.photos.set(clientId, data);
         }
       }
       console.log('[CameraService] Photos chargées pour', this.photos.size, 'clients');

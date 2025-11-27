@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Loader2, Lock, Mail } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { notificationService } from '@/services/notificationService';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -52,7 +52,7 @@ export default function Login() {
     e.preventDefault();
 
     if (!resetEmail) {
-      toast.error('Veuillez saisir votre email');
+      notificationService.error('Veuillez saisir votre email');
       return;
     }
 
@@ -65,7 +65,7 @@ export default function Login() {
 
       if (error) throw error;
 
-      toast.success('📧 Email envoyé', {
+      notificationService.success('📧 Email envoyé', {
         description: 'Vérifiez votre boîte mail pour réinitialiser votre mot de passe',
       });
 
@@ -75,7 +75,7 @@ export default function Login() {
       console.log('✅ Email de réinitialisation envoyé à:', resetEmail);
     } catch (error: any) {
       console.error('❌ Erreur reset password:', error);
-      toast.error('Erreur envoi email', {
+      notificationService.error('Erreur envoi email', {
         description: error.message || 'Une erreur est survenue',
       });
     } finally {

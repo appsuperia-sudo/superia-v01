@@ -7,6 +7,7 @@
  * - Restaure paramètres après appel
  */
 
+import { localStorageService } from '@/services/localStorageService';
 import AudioPlugin, { type AudioSettings } from '@/plugins/AudioPlugin';
 import { Capacitor } from '@capacitor/core';
 
@@ -57,9 +58,9 @@ class AudioIntelligentService {
 
   private loadConfig() {
     try {
-      const saved = localStorage.getItem('superia_audio_config');
+      const saved = localStorageService.get<Partial<BusinessHoursConfig>>('superia_audio_config');
       if (saved) {
-        this.config = { ...this.config, ...JSON.parse(saved) };
+        this.config = { ...this.config, ...saved };
         console.log('[AudioIntelligent] Config chargée:', this.config);
       }
     } catch (error) {
@@ -69,7 +70,7 @@ class AudioIntelligentService {
 
   private saveConfig() {
     try {
-      localStorage.setItem('superia_audio_config', JSON.stringify(this.config));
+      localStorageService.set('superia_audio_config', this.config);
     } catch (error) {
       console.error('[AudioIntelligent] Error saving config:', error);
     }

@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { perplexityService } from './perplexityService';
 import SMSHistory, { type SMSMessage } from '@/plugins/SMSHistory';
 import { Capacitor } from '@capacitor/core';
+import { localStorageService } from '@/services/localStorageService';
 
 export interface SMSProcessingResult {
   totalProcessed: number;
@@ -70,9 +71,9 @@ class SMSProcessingService {
    * Récupérer le timestamp du dernier check
    */
   private getLastCheckTimestamp(): number {
-    const saved = localStorage.getItem(this.STORAGE_KEY);
-    if (saved) {
-      return parseInt(saved, 10);
+    const saved = localStorageService.get<number>(this.STORAGE_KEY);
+    if (saved !== null) {
+      return saved;
     }
     // Par défaut : 24h avant
     return Date.now() - (24 * 60 * 60 * 1000);
@@ -82,7 +83,7 @@ class SMSProcessingService {
    * Sauvegarder le timestamp du check actuel
    */
   private saveCheckTimestamp(timestamp: number): void {
-    localStorage.setItem(this.STORAGE_KEY, timestamp.toString());
+    localStorageService.set(this.STORAGE_KEY, timestamp);
   }
 
   async getGlobalSmsStats(): Promise<SmsStats> {

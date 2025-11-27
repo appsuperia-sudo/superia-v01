@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
+import { localStorageService } from '@/services/localStorageService';
 
 // ===========================
 // TYPES
@@ -123,9 +124,9 @@ export function useGoogleContacts() {
 
   // Charger l'état d'authentification au démarrage
   useEffect(() => {
-    const storedAuth = localStorage.getItem('superia_google_auth');
+    const storedAuth = localStorageService.get<GoogleAuthState>('superia_google_auth');
     if (storedAuth) {
-      setAuth(JSON.parse(storedAuth));
+      setAuth(storedAuth);
     }
   }, []);
 
@@ -155,7 +156,7 @@ export function useGoogleContacts() {
       };
 
       setAuth(newAuth);
-      localStorage.setItem('superia_google_auth', JSON.stringify(newAuth));
+      localStorageService.set('superia_google_auth', newAuth);
       console.log('[useGoogleContacts] ✅ Authentification réussie pour', newAuth.email);
 
       await queryClient.invalidateQueries({ queryKey: ['googleContacts'] });
@@ -163,7 +164,7 @@ export function useGoogleContacts() {
     } catch (error) {
       console.error('[useGoogleContacts] ❌ Erreur authentification:', error);
       setAuth(null);
-      localStorage.removeItem('superia_google_auth');
+      localStorageService.remove('superia_google_auth');
       throw error;
     } finally {
       setIsLoading(false);
@@ -178,7 +179,7 @@ export function useGoogleContacts() {
       console.error('[useGoogleContacts] Erreur lors de la déconnexion native', error);
     }
     setAuth(null);
-    localStorage.removeItem('superia_google_auth');
+    localStorageService.remove('superia_google_auth');
     await queryClient.invalidateQueries({ queryKey: ['googleContacts'] });
   }, [queryClient]);
 

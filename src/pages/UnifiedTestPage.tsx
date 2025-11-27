@@ -21,6 +21,7 @@ import googleDriveService from '@/services/googleDriveService';
 import { smartSMSService } from '@/services/smartSMSService';
 import { voiceService } from '@/services/voiceService';
 import { networkStatusService } from '@/services/networkStatusService';
+import { localStorageService } from '@/services/localStorageService';
 
 interface RecentCall {
   id: string;
@@ -48,7 +49,7 @@ export default function UnifiedTestPage() {
 
   // TestServices states
   const [smsPhone, setSmsPhone] = useState(
-    () => localStorage.getItem('test_phone_number') || '0687906598'
+    () => localStorageService.get<string>('test_phone_number') ?? '0687906598'
   );
   const [smsMessage, setSmsMessage] = useState('Test SMS depuis SUPERIA');
   const [transcript, setTranscript] = useState('');
@@ -649,7 +650,7 @@ export default function UnifiedTestPage() {
             onChange={(e) => {
               const newPhone = e.target.value;
               setSmsPhone(newPhone);
-              localStorage.setItem('test_phone_number', newPhone);
+              localStorageService.set('test_phone_number', newPhone);
             }}
             className="bg-slate-800 text-white border-slate-600"
           />

@@ -7,7 +7,7 @@ import { useState, useEffect } from 'react';
 import { diagnosticService, ErrorLog } from '@/services/diagnosticService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { toast } from 'sonner';
+import { notificationService } from '@/services/notificationService';
 import { Download, Trash2, RefreshCw, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 
 export default function Debug() {
@@ -35,7 +35,7 @@ export default function Debug() {
   const handleClearErrors = () => {
     diagnosticService.clearErrors();
     loadErrors();
-    toast.success('Erreurs vidées');
+    notificationService.success('Erreurs vidées');
   };
 
   const handleExportErrors = () => {
@@ -47,7 +47,7 @@ export default function Debug() {
     a.download = `superia-diagnostic-${new Date().toISOString()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Erreurs exportées');
+    notificationService.success('Erreurs exportées');
   };
 
   const getTypeIcon = (type: ErrorLog['type']) => {

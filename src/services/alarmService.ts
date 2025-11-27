@@ -11,6 +11,7 @@
 import AlarmPlugin, { type AlarmOptions } from '@/plugins/AlarmPlugin';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/lib/supabase';
+import { localStorageService } from '@/services/localStorageService';
 
 export interface AlarmRecord {
   id: string;
@@ -422,11 +423,10 @@ class AlarmService {
    */
   private loadCacheFromStorage() {
     try {
-      const cached = localStorage.getItem('superia_alarms_cache');
+      const cached = localStorageService.get<AlarmRecord[]>('superia_alarms_cache');
       if (cached) {
-        const records: AlarmRecord[] = JSON.parse(cached);
-        records.forEach(record => this.cache.set(record.id, record));
-        console.log(`[AlarmService] ✅ ${records.length} alarmes chargées depuis cache`);
+        cached.forEach(record => this.cache.set(record.id, record));
+        console.log(`[AlarmService] ✅ ${cached.length} alarmes chargées depuis cache`);
       }
     } catch (error) {
       console.error('[AlarmService] Error loading cache:', error);
@@ -439,7 +439,7 @@ class AlarmService {
   private saveCacheToStorage() {
     try {
       const records = Array.from(this.cache.values());
-      localStorage.setItem('superia_alarms_cache', JSON.stringify(records));
+      localStorageService.set('superia_alarms_cache', records);
     } catch (error) {
       console.error('[AlarmService] Error saving cache:', error);
     }

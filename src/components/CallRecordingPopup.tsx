@@ -9,7 +9,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { callRecordingService, CallDetection, RecordingMode } from '@/services/callRecordingService';
-import { toast } from 'sonner';
+import { notificationService } from '@/services/notificationService';
 
 export function CallRecordingPopup() {
   const [callDetected, setCallDetected] = useState<CallDetection | null>(null);
@@ -23,7 +23,7 @@ export function CallRecordingPopup() {
       onCallDetected: handleCallDetected,
       onRecordingStarted: () => {
         setIsRecording(true);
-        toast.success('🎙️ Enregistrement démarré');
+        notificationService.success('🎙️ Enregistrement démarré');
       },
       onRecordingStopped: async (recording) => {
         setIsRecording(false);
@@ -31,15 +31,15 @@ export function CallRecordingPopup() {
         setDuration(0);
 
         if (recording.isNewClient) {
-          toast.success(`🆕 Nouveau client créé`, {
+          notificationService.success(`🆕 Nouveau client créé`, {
             description: recording.phoneNumber,
           });
         } else {
-          toast.success('💾 Appel enregistré et sauvegardé');
+          notificationService.success('💾 Appel enregistré et sauvegardé');
         }
 
         setTimeout(() => {
-          toast.info('🎙️ Transcription en cours...', {
+          notificationService.info('🎙️ Transcription en cours...', {
             description: 'Le résumé sera disponible dans quelques instants',
           });
         }, 1000);
@@ -74,7 +74,7 @@ export function CallRecordingPopup() {
       setRecordingMode(mode);
     } catch (error: any) {
       console.error('❌ Erreur démarrage enregistrement:', error);
-      toast.error(error.message || 'Erreur enregistrement');
+      notificationService.error(error.message || 'Erreur enregistrement');
     }
   }, []);
 
@@ -83,7 +83,7 @@ export function CallRecordingPopup() {
       await callRecordingService.stopRecording();
     } catch (error) {
       console.error('❌ Erreur arrêt enregistrement:', error);
-      toast.error('Erreur arrêt enregistrement');
+      notificationService.error('Erreur arrêt enregistrement');
     }
   }, []);
 

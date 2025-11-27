@@ -3,6 +3,8 @@
  * Tracking consommation, alertes budget, métriques détaillées
  */
 
+import { localStorageService } from '@/services/localStorageService';
+
 export interface ApiCall {
   id: string;
   timestamp: number;
@@ -291,7 +293,7 @@ class ApiMonitoringService {
    */
   private saveToStorage(): void {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.calls));
+      localStorageService.set(STORAGE_KEY, this.calls);
     } catch (error) {
       console.error('Erreur sauvegarde monitoring:', error);
     }
@@ -302,9 +304,9 @@ class ApiMonitoringService {
    */
   private loadFromStorage(): void {
     try {
-      const data = localStorage.getItem(STORAGE_KEY);
+      const data = localStorageService.get<ApiCall[]>(STORAGE_KEY);
       if (data) {
-        this.calls = JSON.parse(data);
+        this.calls = data;
       }
     } catch (error) {
       console.error('Erreur chargement monitoring:', error);
@@ -317,7 +319,7 @@ class ApiMonitoringService {
    */
   private saveAlertsToStorage(): void {
     try {
-      localStorage.setItem(ALERTS_KEY, JSON.stringify(this.alerts));
+      localStorageService.set(ALERTS_KEY, this.alerts);
     } catch (error) {
       console.error('Erreur sauvegarde alertes:', error);
     }
@@ -328,9 +330,9 @@ class ApiMonitoringService {
    */
   private loadAlertsFromStorage(): void {
     try {
-      const data = localStorage.getItem(ALERTS_KEY);
+      const data = localStorageService.get<BudgetAlert[]>(ALERTS_KEY);
       if (data) {
-        this.alerts = JSON.parse(data);
+        this.alerts = data;
       }
     } catch (error) {
       console.error('Erreur chargement alertes:', error);
@@ -355,8 +357,8 @@ class ApiMonitoringService {
   reset(): void {
     this.calls = [];
     this.alerts = [];
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(ALERTS_KEY);
+    localStorageService.remove(STORAGE_KEY);
+    localStorageService.remove(ALERTS_KEY);
   }
 }
 

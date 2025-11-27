@@ -9,6 +9,7 @@
  * - Historique scans
  */
 
+import { localStorageService } from '@/services/localStorageService';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -318,7 +319,7 @@ class OCRService {
       this.scanHistory = this.scanHistory.slice(0, this.MAX_HISTORY);
     }
     const toSave = this.scanHistory.slice(0, 50); // Garder seulement 50 en localStorage
-    localStorage.setItem('superia_ocr_history', JSON.stringify(toSave));
+    localStorageService.set('superia_ocr_history', toSave);
     console.log('[OCRService] Scan sauvegardé:', scanResult.id);
   }
 
@@ -333,7 +334,7 @@ class OCRService {
   async deleteScan(id: string): Promise<boolean> {
     try {
       this.scanHistory = this.scanHistory.filter(s => s.id !== id);
-      localStorage.setItem('superia_ocr_history', JSON.stringify(this.scanHistory));
+      localStorageService.set('superia_ocr_history', this.scanHistory);
       console.log('[OCRService] ✅ Scan supprimé:', id);
       return true;
     } catch (error) {
@@ -344,15 +345,15 @@ class OCRService {
 
   clearHistory(): void {
     this.scanHistory = [];
-    localStorage.removeItem('superia_ocr_history');
+    localStorageService.remove('superia_ocr_history');
     console.log('[OCRService] ✅ Historique effacé');
   }
 
   private loadHistory() {
     try {
-      const data = localStorage.getItem('superia_ocr_history');
+      const data = localStorageService.get<OCRScanResult[]>('superia_ocr_history');
       if (data) {
-        this.scanHistory = JSON.parse(data);
+        this.scanHistory = data;
         console.log('[OCRService] Historique chargé:', this.scanHistory.length, 'scans');
       }
     } catch (error) {

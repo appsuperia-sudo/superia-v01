@@ -3,6 +3,7 @@ import { Bell, X, CheckCircle, AlertTriangle, Info, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { localStorageService } from '@/services/localStorageService';
 
 export interface Notification {
   id: string;
@@ -21,15 +22,9 @@ export default function NotificationCenter() {
 
   // Chargement depuis localStorage
   useEffect(() => {
-    const saved = localStorage.getItem(NOTIFICATION_STORAGE_KEY);
+    const saved = localStorageService.get<Notification[]>(NOTIFICATION_STORAGE_KEY);
     if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        setNotifications(Array.isArray(parsed) ? parsed : []);
-      } catch (error) {
-        console.error('❌ Erreur parse notifications:', error);
-        setNotifications([]);
-      }
+      setNotifications(Array.isArray(saved) ? saved : []);
     } else {
       // Notifications d'exemple initiales
       const initialNotifications: Notification[] = [
@@ -51,14 +46,14 @@ export default function NotificationCenter() {
         }
       ];
       setNotifications(initialNotifications);
-      localStorage.setItem(NOTIFICATION_STORAGE_KEY, JSON.stringify(initialNotifications));
+      localStorageService.set(NOTIFICATION_STORAGE_KEY, initialNotifications);
     }
   }, []);
 
   // Sauvegarde automatique
   const saveNotifications = (newNotifications: Notification[]) => {
     setNotifications(newNotifications);
-    localStorage.setItem(NOTIFICATION_STORAGE_KEY, JSON.stringify(newNotifications));
+    localStorageService.set(NOTIFICATION_STORAGE_KEY, newNotifications);
   };
 
   const unreadCount = (Array.isArray(notifications) ? notifications : []).filter(n => !n.read).length;
@@ -257,8 +252,7 @@ export const addNotification = (
   title: string,
   message: string
 ) => {
-  const saved = localStorage.getItem(NOTIFICATION_STORAGE_KEY);
-  const notifications: Notification[] = saved ? JSON.parse(saved) : [];
+  const notifications: Notification[] = localStorageService.get<Notification[]>(NOTIFICATION_STORAGE_KEY) ?? [];
 
   const newNotification: Notification = {
     id: crypto.randomUUID(),
@@ -270,7 +264,7 @@ export const addNotification = (
   };
 
   const updated = [newNotification, ...notifications].slice(0, 50); // Limiter à 50 notifications
-  localStorage.setItem(NOTIFICATION_STORAGE_KEY, JSON.stringify(updated));
+  localStorageService.set(NOTIFICATION_STORAGE_KEY, updated);
 
   // Trigger un event pour mettre à jour le composant
   window.dispatchEvent(new Event('superia-notification-added'));

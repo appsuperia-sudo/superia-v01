@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { localStorageService } from '@/services/localStorageService';
 import {
   Settings as SettingsIcon,
   User,
@@ -44,8 +45,7 @@ const Settings = memo(() => {
   const { toast } = useToast();
   const { user, signOut } = useAuth();
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('superia_theme');
-    return saved || "dark";
+    return localStorageService.get<string>('superia_theme') ?? "dark";
   });
   const [language, setLanguage] = useState("fr");
 
@@ -60,15 +60,14 @@ const Settings = memo(() => {
     root.classList.add(theme);
 
     // Save to localStorage
-    localStorage.setItem('superia_theme', theme);
+    localStorageService.set('superia_theme', theme);
 
     console.log(`🎨 Thème appliqué: ${theme}`);
   }, [theme]);
 
   // Profil
   const [profile, setProfile] = useState(() => {
-    const saved = localStorage.getItem('superia_profile');
-    return saved ? JSON.parse(saved) : {
+    return localStorageService.get<any>('superia_profile') ?? {
       nom: "",
       prenom: "",
       entreprise: "Atelier COM2000",
@@ -81,14 +80,13 @@ const Settings = memo(() => {
 
   // Auto-save profil quand modifié
   useEffect(() => {
-    localStorage.setItem('superia_profile', JSON.stringify(profile));
+    localStorageService.set('superia_profile', profile);
     console.log('💾 Auto-save profil:', profile);
   }, [profile]);
 
   // Notifications
   const [notifications, setNotifications] = useState(() => {
-    const saved = localStorage.getItem('superia_notifications');
-    return saved ? JSON.parse(saved) : {
+    return localStorageService.get<any>('superia_notifications') ?? {
       alertes_activees: true,
       nouvelles_factures: true,
       rappels_clients: true,
@@ -111,7 +109,7 @@ const Settings = memo(() => {
     console.log('💾 Sauvegarde profil:', profile);
 
     // Sauvegarde dans localStorage
-    localStorage.setItem('superia_profile', JSON.stringify(profile));
+    localStorageService.set('superia_profile', profile);
 
     toast({
       title: "✅ Profil sauvegardé",
@@ -378,7 +376,7 @@ const Settings = memo(() => {
                   onCheckedChange={(checked) => {
                     const updated = { ...notifications, alertes_activees: checked };
                     setNotifications(updated);
-                    localStorage.setItem('superia_notifications', JSON.stringify(updated));
+                    localStorageService.set('superia_notifications', updated);
                     toast({
                       title: checked ? "✅ Alertes activées" : "🔕 Alertes désactivées",
                       description: checked
@@ -406,7 +404,7 @@ const Settings = memo(() => {
                     onCheckedChange={(checked) => {
                       const updated = { ...notifications, nouvelles_factures: checked };
                       setNotifications(updated);
-                      localStorage.setItem('superia_notifications', JSON.stringify(updated));
+                      localStorageService.set('superia_notifications', updated);
                     }}
                     disabled={!notifications.alertes_activees}
                   />
@@ -422,7 +420,7 @@ const Settings = memo(() => {
                     onCheckedChange={(checked) => {
                       const updated = { ...notifications, rappels_clients: checked };
                       setNotifications(updated);
-                      localStorage.setItem('superia_notifications', JSON.stringify(updated));
+                      localStorageService.set('superia_notifications', updated);
                     }}
                     disabled={!notifications.alertes_activees}
                   />
@@ -438,7 +436,7 @@ const Settings = memo(() => {
                     onCheckedChange={(checked) => {
                       const updated = { ...notifications, sms_automatiques: checked };
                       setNotifications(updated);
-                      localStorage.setItem('superia_notifications', JSON.stringify(updated));
+                      localStorageService.set('superia_notifications', updated);
                     }}
                     disabled={!notifications.alertes_activees}
                   />
@@ -454,7 +452,7 @@ const Settings = memo(() => {
                     onCheckedChange={(checked) => {
                       const updated = { ...notifications, email_confirmations: checked };
                       setNotifications(updated);
-                      localStorage.setItem('superia_notifications', JSON.stringify(updated));
+                      localStorageService.set('superia_notifications', updated);
                     }}
                     disabled={!notifications.alertes_activees}
                   />
@@ -470,7 +468,7 @@ const Settings = memo(() => {
                     onCheckedChange={(checked) => {
                       const updated = { ...notifications, alertes_stock: checked };
                       setNotifications(updated);
-                      localStorage.setItem('superia_notifications', JSON.stringify(updated));
+                      localStorageService.set('superia_notifications', updated);
                     }}
                     disabled={!notifications.alertes_activees}
                   />

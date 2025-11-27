@@ -20,6 +20,7 @@ import { aiPredictiveService } from "@/services/aiPredictiveService";
 import { useNativeIntegration } from "@/services/nativeIntegrationService";
 import { useBiometricGuard } from "@/hooks/useBiometricGuard";
 import RiskBadge from "@/components/RiskBadge";
+import { localStorageService } from "@/services/localStorageService";
 
 // ✅ CONNECTÉ SUPABASE - Données réelles depuis base de données avec PAGINATION
 
@@ -37,8 +38,7 @@ const Clients = memo(() => {
   const [showAIInsights, setShowAIInsights] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [hideWithoutInterventions, setHideWithoutInterventions] = useState(() => {
-    const saved = localStorage.getItem('superia_hide_personal_contacts');
-    return saved === 'true';
+    return localStorageService.get<string>('superia_hide_personal_contacts') === 'true';
   });
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const { toast } = useToast();
@@ -536,7 +536,7 @@ const Clients = memo(() => {
             onCheckedChange={(checked) => {
               console.log('🔄 Toggle masquer contacts perso:', checked);
               setHideWithoutInterventions(checked);
-              localStorage.setItem('superia_hide_personal_contacts', checked.toString());
+              localStorageService.set('superia_hide_personal_contacts', checked.toString());
               toast({
                 title: checked ? "✅ Contacts perso masqués" : "👁️ Tous les contacts affichés",
                 description: checked

@@ -25,6 +25,7 @@ import { AICallWorkflowManager } from "./components/ai/AICallWorkflowManager";
 import { SimpleCallWorkflowManager } from "./components/call/SimpleCallWorkflowManager";
 import { networkStatusService } from "./services/networkStatusService";
 import { WifiOff } from "lucide-react";
+import { localStorageService } from "./services/localStorageService";
 
 // Lazy loading pour améliorer les performances
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -147,7 +148,7 @@ const App = () => {
 
     try {
       // Vérifier si onboarding déjà fait
-      const onboardingDone = localStorage.getItem('permissions_onboarding_done');
+      const onboardingDone = localStorageService.get<string>('permissions_onboarding_done');
 
       if (!onboardingDone) {
         // Première fois - Vérifier si permissions manquantes
@@ -158,7 +159,7 @@ const App = () => {
           setShowPermissionsOnboarding(true);
         } else {
           console.log('✅ Toutes les permissions critiques sont accordées');
-          localStorage.setItem('permissions_onboarding_done', 'true');
+          localStorageService.set('permissions_onboarding_done', 'true');
           setPermissionsChecked(true);
         }
       } else {
@@ -172,14 +173,14 @@ const App = () => {
 
   const handlePermissionsComplete = (permissions: PermissionsState) => {
     console.log('✅ Onboarding permissions terminé:', permissions);
-    localStorage.setItem('permissions_onboarding_done', 'true');
+    localStorageService.set('permissions_onboarding_done', 'true');
     setShowPermissionsOnboarding(false);
     setPermissionsChecked(true);
   };
 
   const handlePermissionsSkip = () => {
     console.log('⏭️ Onboarding permissions ignoré');
-    localStorage.setItem('permissions_onboarding_done', 'true');
+    localStorageService.set('permissions_onboarding_done', 'true');
     setShowPermissionsOnboarding(false);
     setPermissionsChecked(true);
   };

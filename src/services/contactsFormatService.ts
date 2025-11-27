@@ -11,6 +11,7 @@
 
 import { Contacts } from '@capacitor-community/contacts';
 import { Capacitor } from '@capacitor/core';
+import { localStorageService } from '@/services/localStorageService';
 
 // ===========================
 // TYPES
@@ -433,7 +434,7 @@ class ContactsFormatService {
     ABBREVIATIONS[category][fullText.toLowerCase()] = abbreviation;
 
     // Sauvegarder dans localStorage pour persistance
-    localStorage.setItem('superia_custom_abbreviations', JSON.stringify(ABBREVIATIONS));
+    localStorageService.set('superia_custom_abbreviations', ABBREVIATIONS);
 
     console.log(`[ContactsFormat] ✅ Abréviation ajoutée: ${fullText} → ${abbreviation}`);
   }
@@ -442,13 +443,12 @@ class ContactsFormatService {
    * Charger abréviations personnalisées depuis localStorage
    */
   loadCustomAbbreviations() {
-    const saved = localStorage.getItem('superia_custom_abbreviations');
+    const saved = localStorageService.get<typeof ABBREVIATIONS>('superia_custom_abbreviations');
     if (saved) {
       try {
-        const custom = JSON.parse(saved);
-        Object.assign(ABBREVIATIONS.vehicules, custom.vehicules || {});
-        Object.assign(ABBREVIATIONS.pannes, custom.pannes || {});
-        Object.assign(ABBREVIATIONS.lieux, custom.lieux || {});
+        Object.assign(ABBREVIATIONS.vehicules, saved.vehicules || {});
+        Object.assign(ABBREVIATIONS.pannes, saved.pannes || {});
+        Object.assign(ABBREVIATIONS.lieux, saved.lieux || {});
         console.log('[ContactsFormat] Abréviations personnalisées chargées');
       } catch (error) {
         console.error('[ContactsFormat] Erreur chargement abréviations:', error);

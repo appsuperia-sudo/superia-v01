@@ -10,6 +10,7 @@ import { useClients } from "@/hooks/useClients";
 import { perplexityService } from "@/services/perplexityService";
 import { smsProcessingService, type SMSProcessingResult } from "@/services/smsProcessingService";
 import { CheckNewSMSButton } from "@/components/ai/CheckNewSMSButton";
+import { localStorageService } from '@/services/localStorageService';
 
 interface Message {
   id: string;
@@ -56,16 +57,16 @@ const SMS = memo(() => {
 
   // Chargement historique depuis localStorage
   useEffect(() => {
-    const savedMessages = localStorage.getItem('superia_sms_history');
+    const savedMessages = localStorageService.get<Message[]>('superia_sms_history');
     if (savedMessages) {
-      setMessages(JSON.parse(savedMessages));
+      setMessages(savedMessages);
     }
   }, []);
 
   // Sauvegarde automatique
   const saveMessages = (newMessages: Message[]) => {
     setMessages(newMessages);
-    localStorage.setItem('superia_sms_history', JSON.stringify(newMessages));
+    localStorageService.set('superia_sms_history', newMessages);
   };
 
   // Génération SMS avec IA Perplexity

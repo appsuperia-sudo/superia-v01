@@ -20,7 +20,7 @@ import {
   ThumbsUp,
 } from 'lucide-react';
 import { smartSMSService, type IncomingSMS, type SMSAnalysis } from '@/services/smartSMSService';
-import { toast } from 'sonner';
+import { notificationService } from '@/services/notificationService';
 import { format } from 'date-fns';
 
 export function SmartSMSPopup() {
@@ -47,7 +47,7 @@ export function SmartSMSPopup() {
     setIsVisible(true);
 
     if (smsAnalysis.urgency === 'critical') {
-      toast.error('🚨 SMS URGENT', {
+      notificationService.error('🚨 SMS URGENT', {
         description: `${sms.clientName || sms.phoneNumber}`,
       });
     }
@@ -74,7 +74,7 @@ export function SmartSMSPopup() {
           true
         );
 
-        toast.success('📚 Modification enregistrée', {
+        notificationService.success('📚 Modification enregistrée', {
           description: 'L\'IA apprendra de cette modification',
         });
       }
@@ -82,15 +82,15 @@ export function SmartSMSPopup() {
       const success = await smartSMSService.sendSMS(currentSMS.phoneNumber, responseText);
 
       if (success) {
-        toast.success('✅ SMS envoyé');
+        notificationService.success('✅ SMS envoyé');
         setIsVisible(false);
       } else {
-        toast.error('❌ Erreur envoi SMS');
+        notificationService.error('❌ Erreur envoi SMS');
       }
 
     } catch (error) {
       console.error('❌ Erreur envoi:', error);
-      toast.error('Erreur lors de l\'envoi');
+      notificationService.error('Erreur lors de l\'envoi');
     } finally {
       setIsSending(false);
     }
@@ -108,7 +108,7 @@ export function SmartSMSPopup() {
       false
     );
 
-    toast.info('Réponse ignorée');
+    notificationService.info('Réponse ignorée');
     setIsVisible(false);
   }, [currentSMS, analysis]);
 

@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Lock, CheckCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { notificationService } from '@/services/notificationService';
 
 export default function ResetPassword() {
   const [password, setPassword] = useState('');
@@ -28,7 +28,7 @@ export default function ResetPassword() {
       const { data: { session } } = await supabase.auth.getSession();
 
       if (!session) {
-        toast.error('Session expirée', {
+        notificationService.error('Session expirée', {
           description: 'Veuillez recommencer le processus de réinitialisation',
         });
         navigate('/login');
@@ -64,7 +64,7 @@ export default function ResetPassword() {
 
       console.log('✅ Mot de passe réinitialisé avec succès');
 
-      toast.success('🎉 Mot de passe réinitialisé', {
+      notificationService.success('🎉 Mot de passe réinitialisé', {
         description: 'Vous pouvez maintenant vous connecter avec votre nouveau mot de passe',
       });
 
@@ -78,7 +78,7 @@ export default function ResetPassword() {
     } catch (error: any) {
       console.error('❌ Erreur réinitialisation mot de passe:', error);
       setError(error.message || 'Une erreur est survenue');
-      toast.error('Erreur', {
+      notificationService.error('Erreur', {
         description: error.message || 'Impossible de réinitialiser le mot de passe',
       });
     } finally {

@@ -18,6 +18,7 @@ import type { Client } from './clientService';
 import type { Intervention } from './interventionService';
 import type { Piece } from './stockService';
 import type { Facture } from './factureService';
+import { localStorageService } from '@/services/localStorageService';
 
 export interface BackupConfig {
   enabled: boolean;
@@ -105,9 +106,9 @@ class BackupService {
 
   private loadConfig() {
     try {
-      const saved = localStorage.getItem('superia_backup_config');
+      const saved = localStorageService.get<BackupConfig>('superia_backup_config');
       if (saved) {
-        this.config = { ...this.config, ...JSON.parse(saved) };
+        this.config = { ...this.config, ...saved };
         console.log('[BackupService] Config chargée');
       }
     } catch (error) {
@@ -117,7 +118,7 @@ class BackupService {
 
   private saveConfig() {
     try {
-      localStorage.setItem('superia_backup_config', JSON.stringify(this.config));
+      localStorageService.set('superia_backup_config', this.config);
     } catch (error) {
       console.error('[BackupService] Error saving config:', error);
     }
@@ -297,13 +298,9 @@ class BackupService {
       ];
 
       keysToExport.forEach((key) => {
-        const value = localStorage.getItem(key);
-        if (value) {
-          try {
-            settings[key] = JSON.parse(value);
-          } catch {
-            settings[key] = value;
-          }
+        const value = localStorageService.get<any>(key);
+        if (value !== null) {
+          settings[key] = value;
         }
       });
 
@@ -356,7 +353,7 @@ class BackupService {
         console.warn('[BackupService] ⚠️ Backup trop volumineux pour localStorage:', size);
       }
 
-      localStorage.setItem(`superia_backup_${backupData.timestamp}`, jsonString);
+      localStorageService.set(`superia_backup_${backupData.timestamp}`, backupData);
 
       const record: BackupRecord = {
         id: `local_${backupData.timestamp}`,
@@ -509,13 +506,11 @@ class BackupService {
 
       // Récupérer depuis localStorage
       const key = record.localPath.replace('localStorage:', '');
-      const jsonString = localStorage.getItem(key);
+      const backupData = localStorageService.get<BackupData>(key);
 
-      if (!jsonString) {
+      if (!backupData) {
         throw new Error('Backup données introuvables');
       }
-
-      const backupData: BackupData = JSON.parse(jsonString);
 
       // Restaurer tables
       await this.restoreData(backupData);
@@ -574,7 +569,7 @@ class BackupService {
       // Restaurer settings localStorage
       if (backupData.tables.settings) {
         Object.entries(backupData.tables.settings).forEach(([key, value]) => {
-          localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+          localStorageService.set(key, value);
         });
 
         console.log('[BackupService] ✅ Settings restaurés');
@@ -610,9 +605,9 @@ class BackupService {
 
   private loadBackupHistory() {
     try {
-      const saved = localStorage.getItem('superia_backup_history');
+      const saved = localStorageService.get<BackupRecord[]>('superia_backup_history');
       if (saved) {
-        this.backupHistory = JSON.parse(saved);
+        this.backupHistory = saved;
         console.log(`[BackupService] ${this.backupHistory.length} backups en historique`);
       }
     } catch (error) {
@@ -622,7 +617,7 @@ class BackupService {
 
   private saveBackupHistory() {
     try {
-      localStorage.setItem('superia_backup_history', JSON.stringify(this.backupHistory));
+      localStorageService.set('superia_backup_history', this.backupHistory);
     } catch (error) {
       console.error('[BackupService] Error saving backup history:', error);
     }
@@ -645,7 +640,7 @@ class BackupService {
       // Supprimer localStorage
       if (backup.localPath) {
         const key = backup.localPath.replace('localStorage:', '');
-        localStorage.removeItem(key);
+        localStorageService.remove(key);
         deleted++;
       }
 

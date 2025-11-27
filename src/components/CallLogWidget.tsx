@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { callService, CallRecord, CallStats } from '@/services/callService';
-import { toast } from 'sonner';
+import { notificationService } from '@/services/notificationService';
 
 interface CallLogWidgetProps {
   clientId: string;
@@ -52,7 +52,7 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
 
   const handleCall = () => {
     callService.callClient(phoneNumber);
-    toast.success('Ouverture numéroteur...');
+    notificationService.success('Ouverture numéroteur...');
   };
 
   const handleAddCall = async () => {
@@ -69,10 +69,10 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
       setCallNote('');
       setCallDuration(0);
       await loadCallHistory();
-      toast.success('Appel enregistré');
+      notificationService.success('Appel enregistré');
     } catch (error) {
       console.error('Erreur enregistrement appel:', error);
-      toast.error('Erreur enregistrement');
+      notificationService.error('Erreur enregistrement');
     }
   };
 
@@ -82,10 +82,10 @@ export function CallLogWidget({ clientId, phoneNumber }: CallLogWidgetProps) {
     try {
       await callService.deleteCall(callId);
       await loadCallHistory();
-      toast.success('Appel supprimé');
+      notificationService.success('Appel supprimé');
     } catch (error) {
       console.error('Erreur suppression:', error);
-      toast.error('Erreur suppression');
+      notificationService.error('Erreur suppression');
     }
   };
 
