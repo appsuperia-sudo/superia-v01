@@ -2,27 +2,26 @@
  * Utilitaires d'export de données
  */
 
+import type { Client } from '@/services/clientService';
+
 /**
  * Convertir données en CSV
  */
-export const exportToCSV = (data: any[], filename: string) => {
-  console.log('📥 Export CSV:', filename, data.length, 'lignes');
+export const exportToCSV = <T extends Record<string, unknown>>(data: T[], filename: string) => {
+  console.log('Export CSV:', filename, data.length, 'lignes');
 
   if (data.length === 0) {
-    console.warn('⚠️ Export CSV - Aucune donnée à exporter');
+    console.warn('Export CSV - Aucune donnee a exporter');
     return;
   }
 
-  // Headers
   const headers = Object.keys(data[0]);
   const csvHeaders = headers.join(',');
 
-  // Rows
   const csvRows = data.map(row => {
     return headers.map(header => {
       const value = row[header];
 
-      // Échapper les virgules et guillemets
       if (value === null || value === undefined) return '';
       if (typeof value === 'object') return JSON.stringify(value).replace(/"/g, '""');
 
@@ -35,23 +34,21 @@ export const exportToCSV = (data: any[], filename: string) => {
     }).join(',');
   });
 
-  // Combiner
   const csv = [csvHeaders, ...csvRows].join('\n');
 
-  // Télécharger
   downloadFile(csv, filename, 'text/csv;charset=utf-8;');
-  console.log('✅ Export CSV réussi');
+  console.log('Export CSV reussi');
 };
 
 /**
  * Convertir données en JSON
  */
-export const exportToJSON = (data: any[], filename: string) => {
-  console.log('📥 Export JSON:', filename, data.length, 'items');
+export const exportToJSON = <T>(data: T[], filename: string) => {
+  console.log('Export JSON:', filename, Array.isArray(data) ? data.length : 0, 'items');
 
   const json = JSON.stringify(data, null, 2);
   downloadFile(json, filename, 'application/json');
-  console.log('✅ Export JSON réussi');
+  console.log('Export JSON reussi');
 };
 
 /**
@@ -66,7 +63,6 @@ const downloadFile = (content: string, filename: string, mimeType: string) => {
   link.download = filename;
   link.click();
 
-  // Cleanup
   setTimeout(() => URL.revokeObjectURL(url), 100);
 };
 
@@ -82,22 +78,22 @@ export const formatFilename = (base: string, extension: string) => {
 /**
  * Export clients
  */
-export const exportClients = (clients: any[], format: 'csv' | 'json' = 'csv') => {
-  console.log('📤 Export clients:', format, clients.length, 'clients');
+export const exportClients = (clients: Client[], format: 'csv' | 'json' = 'csv') => {
+  console.log('Export clients:', format, clients.length, 'clients');
 
   const formatted = clients.map(c => ({
     ID: c.id,
     Nom: c.nom,
-    Prénom: c.prenom,
+    Prenom: c.prenom || '',
     Email: c.email || '',
-    Téléphone: c.telephone || '',
-    Adresse: c.adresse || '',
-    'Code Postal': c.code_postal || '',
-    Ville: c.ville || '',
+    Telephone: c.telephone || '',
+    Adresse: c.adresse_rue || '',
+    'Code Postal': c.adresse_code_postal || '',
+    Ville: c.adresse_ville || '',
     Statut: c.statut,
     'CA Total': c.ca_total || 0,
     'Nb Interventions': c.nombre_interventions || 0,
-    'Date Création': c.created_at,
+    'Date Creation': c.created_at,
   }));
 
   const filename = formatFilename('clients_superia', format);
@@ -109,27 +105,44 @@ export const exportClients = (clients: any[], format: 'csv' | 'json' = 'csv') =>
   }
 };
 
+interface InterventionExport {
+  numero_intervention: string;
+  client?: { nom: string; prenom?: string };
+  reference_commodo?: string;
+  probleme_reporte: string;
+  diagnostic?: string;
+  statut: string;
+  priorite: string;
+  date_reception: string;
+  date_debut_travail?: string;
+  date_fin_travail?: string;
+  prix_estime?: number;
+  prix_final?: number;
+  cout_main_oeuvre: number;
+  cout_pieces: number;
+}
+
 /**
  * Export interventions
  */
-export const exportInterventions = (interventions: any[], format: 'csv' | 'json' = 'csv') => {
-  console.log('📤 Export interventions:', format, interventions.length, 'interventions');
+export const exportInterventions = (interventions: InterventionExport[], format: 'csv' | 'json' = 'csv') => {
+  console.log('Export interventions:', format, interventions.length, 'interventions');
 
   const formatted = interventions.map(i => ({
-    Numéro: i.numero_intervention,
-    Client: i.client ? `${i.client.nom} ${i.client.prenom}` : '',
-    'Réf Commodo': i.reference_commodo || '',
-    Problème: i.probleme_reporte,
+    Numero: i.numero_intervention,
+    Client: i.client ? `${i.client.nom} ${i.client.prenom || ''}`.trim() : '',
+    'Ref Commodo': i.reference_commodo || '',
+    Probleme: i.probleme_reporte,
     Diagnostic: i.diagnostic || '',
     Statut: i.statut,
-    Priorité: i.priorite,
-    'Date Réception': i.date_reception,
-    'Date Début': i.date_debut_travail || '',
+    Priorite: i.priorite,
+    'Date Reception': i.date_reception,
+    'Date Debut': i.date_debut_travail || '',
     'Date Fin': i.date_fin_travail || '',
-    'Prix Estimé': i.prix_estime || 0,
+    'Prix Estime': i.prix_estime || 0,
     'Prix Final': i.prix_final || 0,
-    'Coût Main Oeuvre': i.cout_main_oeuvre,
-    'Coût Pièces': i.cout_pieces,
+    'Cout Main Oeuvre': i.cout_main_oeuvre,
+    'Cout Pieces': i.cout_pieces,
   }));
 
   const filename = formatFilename('interventions_superia', format);
@@ -141,21 +154,34 @@ export const exportInterventions = (interventions: any[], format: 'csv' | 'json'
   }
 };
 
+interface FactureExport {
+  numero_facture: string;
+  client?: { nom: string; prenom?: string };
+  montant_ht: number;
+  taux_tva: number;
+  montant_ttc: number;
+  statut: string;
+  date_emission: string;
+  date_echeance: string;
+  date_paiement?: string;
+  mode_paiement?: string;
+}
+
 /**
  * Export factures
  */
-export const exportFactures = (factures: any[], format: 'csv' | 'json' = 'csv') => {
-  console.log('📤 Export factures:', format, factures.length, 'factures');
+export const exportFactures = (factures: FactureExport[], format: 'csv' | 'json' = 'csv') => {
+  console.log('Export factures:', format, factures.length, 'factures');
 
   const formatted = factures.map(f => ({
-    Numéro: f.numero_facture,
-    Client: f.client ? `${f.client.nom} ${f.client.prenom}` : '',
+    Numero: f.numero_facture,
+    Client: f.client ? `${f.client.nom} ${f.client.prenom || ''}`.trim() : '',
     'Montant HT': f.montant_ht,
     'Taux TVA': f.taux_tva,
     'Montant TTC': f.montant_ttc,
     Statut: f.statut,
-    'Date Émission': f.date_emission,
-    'Date Échéance': f.date_echeance,
+    'Date Emission': f.date_emission,
+    'Date Echeance': f.date_echeance,
     'Date Paiement': f.date_paiement || '',
     'Mode Paiement': f.mode_paiement || '',
   }));
@@ -169,17 +195,30 @@ export const exportFactures = (factures: any[], format: 'csv' | 'json' = 'csv') 
   }
 };
 
+interface PieceExport {
+  reference: string;
+  nom: string;
+  description?: string;
+  categorie?: string;
+  prix_achat?: number;
+  prix_vente: number;
+  stock_actuel: number;
+  stock_minimum: number;
+  fournisseur?: string;
+  emplacement?: string;
+}
+
 /**
  * Export stock
  */
-export const exportStock = (pieces: any[], format: 'csv' | 'json' = 'csv') => {
-  console.log('📤 Export stock:', format, pieces.length, 'pièces');
+export const exportStock = (pieces: PieceExport[], format: 'csv' | 'json' = 'csv') => {
+  console.log('Export stock:', format, pieces.length, 'pieces');
 
   const formatted = pieces.map(p => ({
-    Référence: p.reference,
+    Reference: p.reference,
     Nom: p.nom,
     Description: p.description || '',
-    Catégorie: p.categorie || '',
+    Categorie: p.categorie || '',
     'Prix Achat': p.prix_achat || 0,
     'Prix Vente': p.prix_vente,
     'Stock Actuel': p.stock_actuel,

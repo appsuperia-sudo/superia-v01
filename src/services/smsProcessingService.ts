@@ -12,6 +12,7 @@ import { perplexityService } from './perplexityService';
 import SMSHistory, { type SMSMessage } from '@/plugins/SMSHistory';
 import { Capacitor } from '@capacitor/core';
 import { localStorageService } from '@/services/localStorageService';
+import type { Client } from '@/services/clientService';
 
 export interface SMSProcessingResult {
   totalProcessed: number;
@@ -166,9 +167,10 @@ class SMSProcessingService {
               result.clientsUpdated.push(action.clientId);
             }
           }
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : String(error);
           console.error('❌ Erreur traitement SMS:', sms.id, error);
-          result.errors.push(`SMS ${sms.phoneNumber}: ${error.message}`);
+          result.errors.push(`SMS ${sms.phoneNumber}: ${message}`);
         }
       }
 
@@ -183,9 +185,10 @@ class SMSProcessingService {
 
       return result;
 
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
       console.error('❌ Erreur générale traitement SMS:', error);
-      result.errors.push(error.message);
+      result.errors.push(message);
       return result;
     }
   }
@@ -261,9 +264,10 @@ class SMSProcessingService {
 
       return action;
 
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errMsg = error instanceof Error ? error.message : String(error);
       console.error('❌ Erreur traitement SMS:', error);
-      action.actionTaken = `Erreur: ${error.message}`;
+      action.actionTaken = `Erreur: ${errMsg}`;
       action.success = false;
 
       // Marquer comme traité même en cas d'erreur
@@ -276,7 +280,7 @@ class SMSProcessingService {
   /**
    * Chercher client par numéro de téléphone
    */
-  private async findClientByPhone(phoneNumber: string): Promise<any | null> {
+  private async findClientByPhone(phoneNumber: string): Promise<Client | null> {
     try {
       // Normaliser numéro (retirer espaces, tirets, parenthèses)
       const normalized = phoneNumber.replace(/[\s\-\(\)]/g, '');
@@ -300,7 +304,7 @@ class SMSProcessingService {
   /**
    * Analyser SMS avec IA Perplexity
    */
-  private async analyzeSMSWithAI(message: string, client: any): Promise<SMSAnalysis> {
+  private async analyzeSMSWithAI(message: string, client: Client): Promise<SMSAnalysis> {
     try {
       const prompt = `
 Analyse ce SMS reçu d'un client pour un atelier de réparation électronique automobile (commodos COM2000 Stellantis).
@@ -564,7 +568,7 @@ Si info complète (date + heure), mettre confidence: haute.
   private async createOrUpdateAppointment(
     clientId: string,
     rdvInfo: RDVExtraction,
-    client: any
+    _client: Client
   ): Promise<void> {
     try {
       console.log('📅 Création/mise à jour RDV en BDD...');
@@ -577,7 +581,7 @@ Si info complète (date + heure), mettre confidence: haute.
       const { dateISO, heure, lieu } = rdvInfo.rdv;
 
       // Préparer données intervention
-      const interventionData: any = {
+      const interventionData: Record<string, string | boolean> = {
         client_id: clientId,
         statut: 'planifie',
         source: 'sms_auto',
@@ -671,9 +675,10 @@ Si info complète (date + heure), mettre confidence: haute.
           return { success: true, action: 'SMS archivé' };
       }
 
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errMsg = error instanceof Error ? error.message : String(error);
       console.error('❌ Erreur exécution action:', error);
-      return { success: false, action: `Erreur: ${error.message}` };
+      return { success: false, action: `Erreur: ${errMsg}` };
     }
   }
 

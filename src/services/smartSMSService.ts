@@ -79,7 +79,7 @@ class SmartSMSService {
 
       if (error) throw error;
 
-      this.learningHistory = data.map((item: any) => ({
+      this.learningHistory = data.map((item: Record<string, unknown>) => ({
         originalResponse: item.original_response,
         modifiedResponse: item.modified_response,
         intent: item.intent,
@@ -301,7 +301,7 @@ class SmartSMSService {
   /**
    * Construire prompt pour IA
    */
-  private buildAnalysisPrompt(sms: IncomingSMS, context: any): string {
+  private buildAnalysisPrompt(sms: IncomingSMS, context: { isNewClient: boolean; hasActiveIntervention: boolean; lastInteraction?: Date }): string {
     return `Tu es l'assistant IA de SUPERIA, entreprise de chauffage/climatisation/plomberie.
 
 CONTEXTE CLIENT:
