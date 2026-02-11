@@ -29,6 +29,7 @@ import {
   getModelesPourMarque, getVariantesPourModele, trouverVarianteParAnnee,
   getAnneesPourModele, getPeriodePourModele, Variante
 } from '@/constants/vehicleData';
+import { DEFAUTS_COMMODO } from '@/constants/callComDefaults';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -1043,95 +1044,131 @@ export default function IncomingCallPage() {
     }
   };
 
-  const handleSendSMS = (templateType: 'envoi' | 'rdv' | 'iban' | 'adresse' = 'envoi') => {
+  const handleSendSMS = (templateId: string) => {
     let message = "";
     const clientName = formData.nom || (existingClient?.prenom) || "Monsieur";
+    const vehicule = `${formData.vehicule_marque} ${formData.vehicule_modele}`.trim() || "votre commodo";
     
-    // Déterminer le prix probable (180€ ou 220€)
-    // 220€ si modèle récent (COM2005/2008) ou option régulateur (RV)
-    const prix = (formData.reference_commodo === 'COM2005' || formData.reference_commodo === 'COM2008' || formData.defauts_coches.includes('RV')) ? "220" : "180";
-
-    switch(templateType) {
-      case 'envoi':
-        message = `📦 Bonjour, pour la réparation et l'envoi de votre commodo, voici nos coordonnées :
-
-Électro Services 35
-9 Ter Les Noës
-35890 Bourg-des-Comptes
-electroservices35@gmail.com
-
-Veuillez accompagner au commodo votre règlement de ${prix} € (virement bancaire possible).
-
-Merci de préciser dans le colis :
-_ Le(s) problème(s) rencontré(s)
-_ Votre nom et prénom
-_ Numéro de téléphone
-_ Adresse e-mail
-_ Adresse postale
-_ Adresse de retour si vous préférez en Point Relais
-
-Merci de nous confirmer par SMS lorsque le colis est prêt à être expédié.
-Suite à la réparation, vous bénéficierez d'une garantie de 6 mois.
-
-Bien cordialement,
-Johann DANIAUX
-Électro Services 35`;
-        break;
-
-      case 'rdv':
-        const dateStr = formData.rdv_date ? new Date(formData.rdv_date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : "[DATE]";
-        message = `Bonjour,
-
-Pour la réparation de votre commodo, je vous confirme notre rendez-vous pour :
-
-📅 ${dateStr} à ${formData.rdv_heure || "[HEURE]"}
-📍 Adresse :
-9 Ter Les Noës
-35890 Bourg-des-Comptes
-
-Bonne journée !
-
-Bien cordialement,
-Johann DANIAUX
-💫 Électro Services 35
-
-https://maps.app.goo.gl/PDtmUuBdZ5xi3MvJ9`;
-        break;
-
-      case 'iban':
-        message = `Voici l'IBAN pour votre réglement de ${prix}€ par virement.
-
-FR7628233000011420462329413
-
-Cordialement
-Électro Services 35`;
-        break;
-
-      case 'adresse':
-        message = `Bonjour,
-
-Pour la réparation de votre commodo, voici notre adresse :
-
-📍 9 Ter Les Noës
-35890 Bourg-des-Comptes
-
-Pour vous donner un aperçu du sérieux et de la qualité de notre entreprise, nous vous invitons à consulter les avis de nos clients.
-
-N’hésitez pas à revenir vers nous pour convenir d’un rendez-vous.
-
-📅 Nous sommes à votre disposition :
-Du lundi au vendredi, de 9h à 19h.
-
-Bonne journée !
-
-Bien cordialement,
-Johann DANIAUX
-Électro Services 35
-📞 06 52 87 67 84
-
-https://maps.app.goo.gl/PDtmUuBdZ5xi3MvJ9`;
-        break;
+    // --- CALCUL DU PRIX ET GARANTIE ---
+    const year = formData.vehicule_annee ? parseInt(formData.vehicule_annee) : 0;
+    // Base selon l'année
+    let basePrix = (year >= 2013) ? 220 : 170;
+    
+    // Suppléments options @ (Auto) ou ESP
+    if (formData.defauts_coches.includes('@') || formData.defauts_coches.includes('ESP') || formData.defauts_coches.includes('@~')) {
+      basePrix += 40;
     }
+    
+    // Prestation et Frais
+    let fraisSupp = 0;
+    let garantie = "6 mois";
+    
+    if (formData.mode_prestation === 'envoi') {
+      fraisSupp = 10; // Expédition
+    } else if (formData.mode_prestation === 'sur_place') {
+      fraisSupp = 50; // Main d'œuvre / Intervention
+      garantie = "24 mois";
+      // Déplacement 1€/km mini 30€
+      if (distanceInfo) {
+        fraisSupp += Math.max(30, distanceInfo.distance);
+      }
+    }
+    
+    const prixFinal = (basePrix + fraisSupp).toString();
+    const dateStr = formData.rdv_date ? new Date(formData.rdv_date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : "[DATE]";
+    const heure = formData.rdv_heure || "[HEURE]";
+
+    const templates: Record<string, string> = {
+      'chercher_ref': `Bonjour, pour trouver votre commodo il nous faut la référence à 8 chiffres et 2 lettres, vous pouvez l'apercevoir sur votre commodo en enlevant la garniture fixé avec 2 ou 3 vises torx T20 sous le volant.
+Contactez nous par téléphone si vous avez une question.
+ Nous sommes à votre disposition : Du lundi au vendredi De 9h à 19h
+Bien cordialement, Johann DANIAUX Électro Services 35 06 52 87 67 84`,
+
+      'pas_stock_reparation': `Bonjour, votre référence n'est pas en stock, par contre nous pouvons réparer votre commodo.
+Quel est le(s) problème(s) de votre commodo ?
+ Nous sommes à votre disposition : Du lundi au vendredi De 9h à 19h
+Bien cordialement, Électro Services 35 06 52 87 67 84`,
+
+      'nouvelle_vie': `Bonjour, votre référence n'est pas en stock, par contre nous pouvons redonner une nouvelle vie à votre commodo en remplacent les pièces usées par des neuves pour réparer vos commandes de clignotants et airbag pour de bon. 
+Appelez nous pour plus d'information sur les différentes possibilités de réparation, leurs taris, les délais de réparation et nos garanties.
+ Nous sommes à votre disposition : Du lundi au vendredi De 9h à 19h
+Bien cordialement, Électro Services 35 06 52 87 67 84`,
+
+      'rappel_besoins': `Bonjour, merci pour votre message. Je serai heureux de pouvoir en discuter avec vous au téléphone afin de vous proposer une solution adapté à vos besoins. 
+ Nous sommes à votre disposition : Du lundi au vendredi De 9h à 19h
+Bien cordialement, Johann DANIAUX Électro Services 35 06 52 87 67 84`,
+
+      'annonce_interet': `Bonjour,
+ Nous sommes ravis que notre annonce vous intéresse !
+Pour toute question concernant les COM2000, nos prestations, nos tarifs, nos délais d'intervention ou nos garanties, appelez-nous, nous serons heureux de vous renseigner et de répondre à vos besoins.
+ Nous sommes à votre disposition : Du lundi au vendredi De 9h à 19h
+Bien cordialement,
+Électro Services 35 06 52 87 67 84`,
+
+      'habitude_pannes': `Nous avons l'habitude de ces pannes, nous redonnons une nouvelle vie à votre commodo en remplacent les pièces usées par des neuves pour réparer vos commandes de clignotants et airbag pour de bon. 
+Appelez nous pour plus d'information sur les différentes possibilités de réparation, leurs taris, les délais de réparation et nos garanties.
+ Nous sommes à votre disposition : Du lundi au vendredi De 9h à 19h
+Bien cordialement, Électro Services 35 06 52 87 67 84`,
+
+      'adresse_maps': `Bonjour,
+Pour la réparation de votre commodo, voici notre adresse :
+📍 9 Ter Les Noës 35890 Bourg-des-Comptes
+Pour vous donner un aperçu du sérieux et de la qualité de notre entreprise, nous vous invitons à consulter les avis de nos clients.
+N’hésitez pas à revenir vers nous pour convenir d’un rendez-vous.
+ Nous sommes à votre disposition : Du lundi au vendredi, de 9h à 19h.
+Bonne journée !
+Bien cordialement, Johann DANIAUX Électro Services 35 06 52 87 67 84
+https://maps.app.goo.gl/PDtmUuBdZ5xi3MvJ9`,
+
+      'confirmation_rdv': `Bonjour,
+Pour la réparation de votre commodo, je vous confirme notre rendez-vous pour :
+📅 ${dateStr} à ${heure} Adresse : 9 Ter Les Noës 35890 Bourg-des-Comptes
+Bonne journée !
+Bien cordialement, Johann DANIAUX Électro Services 35
+https://maps.app.goo.gl/PDtmUuBdZ5xi3MvJ9`,
+
+      'coordonnees_envoi': `📦 Bonjour, pour la réparation et l'envoi de votre commodo, voici nos coordonnées :
+Électro Services 35 9 Ter Les Noës 35890 Bourg-des-Comptes electroservices35@gmail.com
+Veuillez accompagner au commodo votre règlement de ${prixFinal} € (virement bancaire possible).
+Merci de préciser dans le colis : _ Le(s) problème(s) rencontré(s) _ Votre nom et prénom _ Numéro de téléphone _ Adresse e-mail _ Adresse postale _ Adresse de retour si vous préférez en Point Relais
+Merci de nous confirmer par SMS lorsque le colis est prêt à être expédié. Suite à la réparation, vous bénéficierez d'une garantie de ${garantie}.
+Bien cordialement, Johann DANIAUX Électro Services 35`,
+
+      'reception_notee': `😉👍 Très bien, nous avons bien noté votre envoi, merci pour votre confiance. 
+Nous nous occuperons de votre commodo dès sa réception.
+Cordialement Électro Services 35`,
+
+      'repare_suivi': `Bonjour, votre commodo à été réparer avec succès ✅.
+Vous pouvez suivre votre colis avec ce numéro : 
+[NUMERO_SUIVI]
+Nous vous remercions pour votre confiance et nous vous souhaitons une bonne réception et un bon remontage.
+Bien cordialement Johann DANIAUX Électro Services 35`,
+
+      'repare_attente_paiement': `Bonjour,
+Bonne nouvelle, la réparation de votre commodo a été effectuée avec succès .  
+Sauf erreur de notre part, nous n’avons pas encore reçu votre règlement.  Dès sa réception, nous procéderons immédiatement à l’expédition de votre colis.  
+Cordialement, Johann Électro Services 35`,
+
+      'suivi_satisfaction': `Bonjour, Nous espérons que la réparation de votre commodo répond parfaitement à vos attentes ! 😊
+ Un petit message pour nous assurer que tout est en ordre de votre côté : Réception : Avez-vous bien reçu le colis ? Montage : Le commodo est-il installé et fonctionnel sur le véhicule ? Service : Êtes-vous satisfait de notre prestation ?
+Si vous avez la moindre question ou besoin de conseils pour le montage, nous restons à votre entière disposition.
+Bien cordialement, Johann Électro Services 35`,
+
+      'avis_google': `J'ai pris plaisir à vous avoir rencontré et dépanné aujourd'hui. 
+Si vous avez été satisfait du service, un avis 5 ⭐ serait grandement apprécié. Cela aiderait à rassurer de futurs clients et à faire connaître davantage Électro Services 35.
+Voici le lien direct : https://maps.app.goo.gl/PDtmUuBdZ5xi3MvJ9
+Merci encore pour votre confiance !
+Cordialement, Johann  Électro Services 35`,
+
+      'rib_iban': `FR7628233000011420462329413
+Voici le RIB pour votre règlement de ${prixFinal}€ par virement.
+Cordialement Johann DANIAUX  Électro Services 35`,
+
+      'photos_technique': `Bonjour, Serait-il possible d'avoir les photos de vos connections et connecteurs, s'il vous plaît. Et une fois que tout est correctement connecté, quels informations exact de défaut(s) avez-vous à la valise sur le calculateur d'airbag ?
+Bien cordialement Johann Électro Services 35`
+    };
+
+    message = templates[templateId] || "";
 
     const encodedMessage = encodeURIComponent(message);
     const smsUrl = `sms:${phoneNumber}?body=${encodedMessage}`;
@@ -1143,27 +1180,74 @@ https://maps.app.goo.gl/PDtmUuBdZ5xi3MvJ9`;
     });
   };
 
-  const CallControls = () => (
+  const CallControls = () => {
+    const [smsCategory, setSmsCategory] = useState<'all' | 'init' | 'rdv' | 'colis' | 'suivi'>('all');
+
+    return (
     <div className="fixed bottom-0 left-0 right-0 bg-slate-800 border-t border-slate-700 p-3 flex items-center justify-around z-50 safe-area-bottom">
-      {/* Menu SMS flottant */}
+      {/* Menu SMS flottant étendu */}
       {showSmsMenu && (
-        <div className="absolute bottom-20 right-4 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-2 flex flex-col gap-2 animate-in slide-in-from-bottom-2">
-          <button onClick={() => { handleSendSMS('envoi'); setShowSmsMenu(false); }}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm rounded-lg text-left flex items-center gap-2">
-            📦 Envoi pièce
-          </button>
-          <button onClick={() => { handleSendSMS('rdv'); setShowSmsMenu(false); }}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm rounded-lg text-left flex items-center gap-2">
-            📅 Confirmation RDV
-          </button>
-          <button onClick={() => { handleSendSMS('iban'); setShowSmsMenu(false); }}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm rounded-lg text-left flex items-center gap-2">
-            🏦 IBAN / Virement
-          </button>
-          <button onClick={() => { handleSendSMS('adresse'); setShowSmsMenu(false); }}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm rounded-lg text-left flex items-center gap-2">
-            📍 Adresse / Infos
-          </button>
+        <div className="absolute bottom-20 left-4 right-4 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3 flex flex-col gap-3 animate-in slide-in-from-bottom-2 max-h-[70vh] overflow-y-auto">
+          <div className="flex justify-between items-center border-b border-slate-700 pb-2 mb-1">
+            <span className="text-white font-bold text-sm">Choisir un modèle SMS</span>
+            <button onClick={() => setShowSmsMenu(false)}><X className="w-5 h-5 text-slate-400" /></button>
+          </div>
+
+          {/* Filtres par catégorie */}
+          <div className="flex gap-1 overflow-x-auto pb-2 scrollbar-hide">
+            {[
+              { id: 'all', label: 'Tout' },
+              { id: 'init', label: '🔍 Identification' },
+              { id: 'rdv', label: '📅 RDV' },
+              { id: 'colis', label: '📦 Colis' },
+              { id: 'suivi', label: '✅ Suivi' }
+            ].map(cat => (
+              <button 
+                key={cat.id} 
+                onClick={() => setSmsCategory(cat.id as any)}
+                className={`px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors ${smsCategory === cat.id ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'}`}>
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 gap-2">
+            {(smsCategory === 'all' || smsCategory === 'init') && (
+              <>
+                <SMSButton label="🔍 Comment trouver la réf ?" onClick={() => handleSendSMS('chercher_ref')} />
+                <SMSButton label="🛠️ Pas en stock > Réparation" onClick={() => handleSendSMS('pas_stock_reparation')} />
+                <SMSButton label="✨ Nouvelle vie (clignotants/airbag)" onClick={() => handleSendSMS('nouvelle_vie')} />
+                <SMSButton label="📞 Discuter au téléphone" onClick={() => handleSendSMS('rappel_besoins')} />
+                <SMSButton label="📣 Réponse Annonce" onClick={() => handleSendSMS('annonce_interet')} />
+                <SMSButton label="⚙️ Habitude de ces pannes" onClick={() => handleSendSMS('habitude_pannes')} />
+              </>
+            )}
+
+            {(smsCategory === 'all' || smsCategory === 'rdv') && (
+              <>
+                <SMSButton label="📍 Adresse & Maps" onClick={() => handleSendSMS('adresse_maps')} />
+                <SMSButton label="📅 Confirmation RDV" onClick={() => handleSendSMS('confirmation_rdv')} />
+              </>
+            )}
+
+            {(smsCategory === 'all' || smsCategory === 'colis') && (
+              <>
+                <SMSButton label="📦 Coordonnées Envoi & Prix" onClick={() => handleSendSMS('coordonnees_envoi')} />
+                <SMSButton label="📥 Envoi bien noté" onClick={() => handleSendSMS('reception_notee')} />
+                <SMSButton label="🚚 Réparé + Suivi Colis" onClick={() => handleSendSMS('repare_suivi')} />
+                <SMSButton label="⌛ Réparé + Attente Paiement" onClick={() => handleSendSMS('repare_attente_paiement')} />
+              </>
+            )}
+
+            {(smsCategory === 'all' || smsCategory === 'suivi') && (
+              <>
+                <SMSButton label="🧐 Suivi satisfaction" onClick={() => handleSendSMS('suivi_satisfaction')} />
+                <SMSButton label="⭐ Demande Avis Google" onClick={() => handleSendSMS('avis_google')} />
+                <SMSButton label="🏦 Envoi RIB / IBAN" onClick={() => handleSendSMS('rib_iban')} />
+                <SMSButton label="📸 Demande Photos / Diag" onClick={() => handleSendSMS('photos_technique')} />
+              </>
+            )}
+          </div>
         </div>
       )}
 
@@ -1203,6 +1287,16 @@ https://maps.app.goo.gl/PDtmUuBdZ5xi3MvJ9`;
         <span className="text-xs text-white">Envoi SMS</span>
       </button>
     </div>
+  );
+  };
+
+  const SMSButton = ({ label, onClick }: { label: string, onClick: () => void }) => (
+    <button 
+      onClick={onClick}
+      className="w-full px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm rounded-lg text-left border border-slate-700 flex items-center justify-between group active:scale-[0.98] transition-all">
+      <span>{label}</span>
+      <MessageSquare className="w-4 h-4 text-slate-500 group-hover:text-green-400" />
+    </button>
   );
 
   // === RENDERS ===
