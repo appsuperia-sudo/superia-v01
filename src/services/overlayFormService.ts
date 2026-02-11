@@ -25,6 +25,7 @@ export interface OverlayFormPayload {
   marque: string;
   modele: string;
   annee: string;
+  phase: string;
   defauts: string[];
   cp: string;
   ratingComm: number;
@@ -85,6 +86,7 @@ class OverlayFormService {
             marque: detail.marque || '',
             modele: detail.modele || '',
             annee: detail.annee || '',
+            phase: detail.phase || '',
             cp: detail.cp || '',
             defauts: detail.defauts || '[]',
             ratingComm: detail.ratingComm || 0,
@@ -129,6 +131,7 @@ class OverlayFormService {
           marque: result.marque || '',
           modele: result.modele || '',
           annee: result.annee || '',
+          phase: result.phase || '',
           cp: result.cp || '',
           defauts: result.defauts || '[]',
           ratingComm: result.ratingComm || 0,
@@ -178,6 +181,7 @@ class OverlayFormService {
       marque: event.marque,
       modele: event.modele,
       annee: event.annee,
+      phase: event.phase || '',
       defauts: this.parseDefauts(event.defauts),
       cp: event.cp,
       ratingComm: event.ratingComm,
@@ -209,7 +213,7 @@ class OverlayFormService {
    * 2. Créer intervention liée au client
    */
   async saveToSupabase(payload: OverlayFormPayload): Promise<DataBridgeResult> {
-    const { comId, phoneNumber, marque, modele, annee, defauts, cp, ratingComm, ratingInterest, notes, action } = payload;
+    const { comId, phoneNumber, marque, modele, annee, phase, defauts, cp, ratingComm, ratingInterest, notes } = payload;
 
     // ==================
     // ÉTAPE 1 : UPSERT CLIENT
@@ -255,12 +259,15 @@ class OverlayFormService {
       const updateData: Record<string, unknown> = {
         notes: updatedNotes,
         nombre_interventions: (existing.nombre_interventions || 0) + 1,
+        rating_communication: ratingComm,
+        rating_interet: ratingInterest,
       };
 
       // Ne mettre à jour les champs véhicule que s'ils sont renseignés
       if (marque) updateData.vehicule_marque = marque;
       if (modele) updateData.vehicule_modele = modele;
       if (annee) updateData.vehicule_annee = parseInt(annee, 10) || undefined;
+      if (phase) updateData.vehicule_phase = phase;
       if (cp) updateData.adresse_code_postal = cp;
       if (mergedDefauts.length > 0) updateData.pannes_frequentes = mergedDefauts;
 
@@ -288,8 +295,11 @@ class OverlayFormService {
           vehicule_marque: marque || null,
           vehicule_modele: modele || null,
           vehicule_annee: annee ? (parseInt(annee, 10) || null) : null,
+          vehicule_phase: phase || null,
           adresse_code_postal: cp || null,
           pannes_frequentes: defauts.length > 0 ? defauts : null,
+          rating_communication: ratingComm,
+          rating_interet: ratingInterest,
           notes: overlayNote,
           ca_total: 0,
           nombre_interventions: 1,
@@ -333,6 +343,10 @@ class OverlayFormService {
         probleme_reporte: problemeReporte,
         priorite: ratingInterest >= 3 ? 'urgente' : 'normale',
         notes: notesIntervention,
+        rating_communication: ratingComm,
+        rating_interet: ratingInterest,
+        defauts_identifies: defauts,
+        vehicule_phase: phase || undefined,
       });
 
       interventionId = intervention.id;

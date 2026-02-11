@@ -155,6 +155,7 @@ export interface OverlayFormData {
   marque: string;
   modele: string;
   annee: string;
+  phase: string;
   defauts: string;
   cp: string;
   ratingComm: number;
@@ -171,6 +172,7 @@ export interface OverlayFormResult {
   marque: string;
   modele: string;
   annee: string;
+  phase: string;
   cp: string;
   ratingComm: number;
   ratingInterest: number;
@@ -188,6 +190,7 @@ export interface PendingFormDataResult {
   marque?: string;
   modele?: string;
   annee?: string;
+  phase?: string;
   cp?: string;
   defauts?: string;
   ratingComm?: number;
@@ -202,6 +205,7 @@ export interface OverlayFormEvent {
   marque: string;
   modele: string;
   annee: string;
+  phase: string;
   cp: string;
   ratingComm: number;
   ratingInterest: number;

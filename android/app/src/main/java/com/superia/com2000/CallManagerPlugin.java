@@ -812,6 +812,7 @@ public class CallManagerPlugin extends Plugin {
                     result.put("marque", form.optString("marque", ""));
                     result.put("modele", form.optString("modele", ""));
                     result.put("annee", form.optString("annee", ""));
+                    result.put("phase", form.optString("phase", ""));
                     result.put("cp", form.optString("cp", ""));
                     result.put("defauts", form.optString("defauts", "[]"));
                     result.put("ratingComm", form.optInt("ratingComm", 0));
@@ -849,6 +850,7 @@ public class CallManagerPlugin extends Plugin {
         String marque = call.getString("marque", "");
         String modele = call.getString("modele", "");
         String annee = call.getString("annee", "");
+        String phase = call.getString("phase", "");
         String cp = call.getString("cp", "");
         int ratingComm = call.getInt("ratingComm", 0);
         int ratingInterest = call.getInt("ratingInterest", 0);
@@ -858,9 +860,9 @@ public class CallManagerPlugin extends Plugin {
         // Défauts : reçu comme JSON array string
         String defautsJson = call.getString("defauts", "[]");
 
-        Log.d(TAG, "📋 saveClientFromOverlay: comId=" + comId + " marque=" + marque
-                + " modele=" + modele + " ratingComm=" + ratingComm
-                + " ratingInterest=" + ratingInterest + " action=" + action);
+        Log.d(TAG, "saveClientFromOverlay: comId=" + comId + " marque=" + marque
+                + " modele=" + modele + " phase=" + phase
+                + " ratingComm=" + ratingComm + " ratingInterest=" + ratingInterest);
 
         JSObject result = new JSObject();
         result.put("success", true);
@@ -869,6 +871,7 @@ public class CallManagerPlugin extends Plugin {
         result.put("marque", marque);
         result.put("modele", modele);
         result.put("annee", annee);
+        result.put("phase", phase);
         result.put("cp", cp);
         result.put("ratingComm", ratingComm);
         result.put("ratingInterest", ratingInterest);
@@ -884,6 +887,7 @@ public class CallManagerPlugin extends Plugin {
         event.put("marque", marque);
         event.put("modele", modele);
         event.put("annee", annee);
+        event.put("phase", phase);
         event.put("cp", cp);
         event.put("ratingComm", ratingComm);
         event.put("ratingInterest", ratingInterest);

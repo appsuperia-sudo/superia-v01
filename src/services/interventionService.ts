@@ -39,6 +39,10 @@ export interface CreateInterventionData {
   prix_estime?: number;
   technicien?: string;
   notes?: string;
+  vehicule_phase?: string;
+  rating_communication?: number;
+  rating_interet?: number;
+  defauts_identifies?: string[];
 }
 
 class InterventionService {
