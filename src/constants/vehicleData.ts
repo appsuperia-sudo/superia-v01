@@ -39,8 +39,9 @@ export const DONNEES_VEHICULES: Record<string, MarqueData> = {
       {
         nom: '206',
         variantes: [
-          { nom: 'Phase 1-2', annees: '1998-2008', anneeDebut: 1998, anneeFin: 2008, commodo: 'COM2000' },
-          { nom: '+ Refresh', annees: '2008-2015', anneeDebut: 2008, anneeFin: 2015, commodo: 'COM2000' },
+          { nom: 'Phase 1', annees: '1998-2003', anneeDebut: 1998, anneeFin: 2003, commodo: 'COM2000' },
+          { nom: 'Phase 2', annees: '2003-2009', anneeDebut: 2003, anneeFin: 2009, commodo: 'COM2000' },
+          { nom: '+ Refresh', annees: '2009-2015', anneeDebut: 2009, anneeFin: 2015, commodo: 'COM2000' },
         ]
       },
       {

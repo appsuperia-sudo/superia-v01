@@ -29,7 +29,7 @@ import {
   getModelesPourMarque, getVariantesPourModele, trouverVarianteParAnnee,
   getAnneesPourModele, getPeriodePourModele, Variante
 } from '@/constants/vehicleData';
-import { DEFAUTS_COMMODO } from '@/constants/callComDefaults';
+import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
 // Interface pour le plugin CallManager
@@ -57,6 +57,7 @@ type Step = 'loading' | 'ringing' | 'identify' | 'form' | 'rating' | 'existing';
 export default function IncomingCallPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const phoneNumber = searchParams.get('phone') || '';
   const mode = searchParams.get('mode') || 'offhook'; // ringing ou offhook
@@ -224,6 +225,10 @@ export default function IncomingCallPage() {
       const note = callHistoryService.saveNote(phoneNumber, quickNoteInput.trim());
       setPhoneNote(note);
       console.log('📝 Note sauvegardée');
+      toast({
+        title: "Note enregistrée",
+        description: "La note rapide a été sauvegardée avec succès.",
+      });
     }
   };
 
@@ -458,8 +463,8 @@ export default function IncomingCallPage() {
   // Générer prochaine référence
   const getNextClientReference = async (): Promise<string> => {
     try {
-      // Récupérer TOUS les clients (pas paginé) pour trouver le max COM
-      const { data: clients } = await clientService.getAll(1, 10000);
+      // Récupérer TOUS les clients pour trouver le max COM
+      const clients = await clientService.getAll(1, 10000);
       let maxNum = 0;
       if (clients && clients.length > 0) {
         clients.forEach(c => {

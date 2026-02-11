@@ -13,82 +13,60 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Credentials Jo - Connexion automatique invisible
-const JO_EMAIL = 'appsuperia@gmail.com';
-const JO_PASSWORD = 'superia2025';
-
-// Utilisateur local temporaire pendant connexion
-const LOCAL_USER: User = {
-  id: 'jo-local',
-  email: JO_EMAIL,
-  app_metadata: {},
-  user_metadata: { name: 'Jo' },
-  aud: 'authenticated',
-  created_at: new Date().toISOString(),
-} as User;
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  // Démarrer avec utilisateur local pour accès immédiat
-  const [user, setUser] = useState<User | null>(LOCAL_USER);
+  const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(false); // PAS de loading bloquant
+  const [loading, setLoading] = useState(true);
 
-  // Connexion automatique silencieuse EN ARRIÈRE-PLAN
   const autoLogin = async () => {
-    console.log('🔐 Connexion auto en arrière-plan...');
+    const email = import.meta.env.VITE_AUTO_LOGIN_EMAIL;
+    const password = import.meta.env.VITE_AUTO_LOGIN_PASSWORD;
+
+    if (!email || !password) {
+      console.log('Auto-login: credentials non configurees dans .env');
+      setLoading(false);
+      return;
+    }
+
+    console.log('Auto-login en cours...');
 
     try {
-      // Vérifier session existante
       const { data: { session: existingSession } } = await supabase.auth.getSession();
 
       if (existingSession) {
-        console.log('✅ Session existante:', existingSession.user.email);
+        console.log('Session existante:', existingSession.user.email);
         setSession(existingSession);
         setUser(existingSession.user);
+        setLoading(false);
         return;
       }
 
-      // Tenter connexion
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: JO_EMAIL,
-        password: JO_PASSWORD,
-      });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
       if (error) {
-        if (error.message.includes('Invalid') || error.message.includes('credentials')) {
-          console.log('📝 Création compte...');
-          const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-            email: JO_EMAIL,
-            password: JO_PASSWORD,
-          });
-
-          if (!signUpError && signUpData.session) {
-            console.log('✅ Compte créé !');
-            setSession(signUpData.session);
-            setUser(signUpData.user);
-          }
-        } else {
-          console.log('⚠️ Connexion échouée, mode local:', error.message);
-        }
+        console.log('Auto-login echoue:', error.message);
       } else if (data.session) {
-        console.log('✅ Connexion auto OK:', data.user?.email);
+        console.log('Auto-login OK:', data.user?.email);
         setSession(data.session);
         setUser(data.user);
       }
     } catch (err) {
-      console.log('⚠️ Erreur connexion auto, mode local');
+      console.log('Auto-login erreur reseau, redirection login');
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    // Connexion auto en arrière-plan (ne bloque pas l'UI)
     autoLogin();
 
-    // Écouter changements auth
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        setSession(session);
-        setUser(session.user);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (newSession) {
+        setSession(newSession);
+        setUser(newSession.user);
+      } else {
+        setSession(null);
+        setUser(null);
       }
     });
 
@@ -111,9 +89,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    setUser(LOCAL_USER);
+    setUser(null);
     setSession(null);
-    setTimeout(autoLogin, 500);
   };
 
   return (
