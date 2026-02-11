@@ -128,6 +128,7 @@ export default function IncomingCallPage() {
   const [phoneNote, setPhoneNote] = useState<PhoneNote | null>(null);
   const [quickNoteInput, setQuickNoteInput] = useState('');
   const [currentCallId, setCurrentCallId] = useState<string | null>(null);
+  const [showSmsMenu, setShowSmsMenu] = useState(false);
 
   // Initialisation selon le mode
   useEffect(() => {
@@ -1042,17 +1043,94 @@ export default function IncomingCallPage() {
     }
   };
 
-  const handleSendSMS = () => {
+  const handleSendSMS = (templateType: 'envoi' | 'rdv' | 'iban' | 'adresse' = 'envoi') => {
     let message = "";
-    const clientName = formData.nom || (existingClient?.prenom) || "";
+    const clientName = formData.nom || (existingClient?.prenom) || "Monsieur";
     
-    if (formData.mode_prestation === 'envoi') {
-      message = `Bonjour ${clientName}, pour votre ${formData.vehicule_marque} ${formData.vehicule_modele}, le forfait réparation est de [PRIX]€ (frais de port inclus). Vous pouvez nous l'envoyer à l'adresse : 9Ter les Noës, 35890 Bourg-des-Comptes. Cordialement, Superia.`;
-    } else if (formData.sur_place_type === 'sur_rdv' && formData.rdv_date) {
-      const dateStr = new Date(formData.rdv_date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-      message = `Bonjour ${clientName}, nous vous confirmons votre RDV le ${dateStr} à ${formData.rdv_heure} pour votre ${formData.vehicule_marque} ${formData.vehicule_modele}. Adresse : 9Ter les Noës, 35890 Bourg-des-Comptes. Cordialement, Superia.`;
-    } else {
-      message = `Bonjour ${clientName}, concernant votre ${formData.vehicule_marque} ${formData.vehicule_modele}...`;
+    // Déterminer le prix probable (180€ ou 220€)
+    // 220€ si modèle récent (COM2005/2008) ou option régulateur (RV)
+    const prix = (formData.reference_commodo === 'COM2005' || formData.reference_commodo === 'COM2008' || formData.defauts_coches.includes('RV')) ? "220" : "180";
+
+    switch(templateType) {
+      case 'envoi':
+        message = `📦 Bonjour, pour la réparation et l'envoi de votre commodo, voici nos coordonnées :
+
+Électro Services 35
+9 Ter Les Noës
+35890 Bourg-des-Comptes
+electroservices35@gmail.com
+
+Veuillez accompagner au commodo votre règlement de ${prix} € (virement bancaire possible).
+
+Merci de préciser dans le colis :
+_ Le(s) problème(s) rencontré(s)
+_ Votre nom et prénom
+_ Numéro de téléphone
+_ Adresse e-mail
+_ Adresse postale
+_ Adresse de retour si vous préférez en Point Relais
+
+Merci de nous confirmer par SMS lorsque le colis est prêt à être expédié.
+Suite à la réparation, vous bénéficierez d'une garantie de 6 mois.
+
+Bien cordialement,
+Johann DANIAUX
+Électro Services 35`;
+        break;
+
+      case 'rdv':
+        const dateStr = formData.rdv_date ? new Date(formData.rdv_date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : "[DATE]";
+        message = `Bonjour,
+
+Pour la réparation de votre commodo, je vous confirme notre rendez-vous pour :
+
+📅 ${dateStr} à ${formData.rdv_heure || "[HEURE]"}
+📍 Adresse :
+9 Ter Les Noës
+35890 Bourg-des-Comptes
+
+Bonne journée !
+
+Bien cordialement,
+Johann DANIAUX
+💫 Électro Services 35
+
+https://maps.app.goo.gl/PDtmUuBdZ5xi3MvJ9`;
+        break;
+
+      case 'iban':
+        message = `Voici l'IBAN pour votre réglement de ${prix}€ par virement.
+
+FR7628233000011420462329413
+
+Cordialement
+Électro Services 35`;
+        break;
+
+      case 'adresse':
+        message = `Bonjour,
+
+Pour la réparation de votre commodo, voici notre adresse :
+
+📍 9 Ter Les Noës
+35890 Bourg-des-Comptes
+
+Pour vous donner un aperçu du sérieux et de la qualité de notre entreprise, nous vous invitons à consulter les avis de nos clients.
+
+N’hésitez pas à revenir vers nous pour convenir d’un rendez-vous.
+
+📅 Nous sommes à votre disposition :
+Du lundi au vendredi, de 9h à 19h.
+
+Bonne journée !
+
+Bien cordialement,
+Johann DANIAUX
+Électro Services 35
+📞 06 52 87 67 84
+
+https://maps.app.goo.gl/PDtmUuBdZ5xi3MvJ9`;
+        break;
     }
 
     const encodedMessage = encodeURIComponent(message);
@@ -1067,6 +1145,28 @@ export default function IncomingCallPage() {
 
   const CallControls = () => (
     <div className="fixed bottom-0 left-0 right-0 bg-slate-800 border-t border-slate-700 p-3 flex items-center justify-around z-50 safe-area-bottom">
+      {/* Menu SMS flottant */}
+      {showSmsMenu && (
+        <div className="absolute bottom-20 right-4 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-2 flex flex-col gap-2 animate-in slide-in-from-bottom-2">
+          <button onClick={() => { handleSendSMS('envoi'); setShowSmsMenu(false); }}
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm rounded-lg text-left flex items-center gap-2">
+            📦 Envoi pièce
+          </button>
+          <button onClick={() => { handleSendSMS('rdv'); setShowSmsMenu(false); }}
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm rounded-lg text-left flex items-center gap-2">
+            📅 Confirmation RDV
+          </button>
+          <button onClick={() => { handleSendSMS('iban'); setShowSmsMenu(false); }}
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm rounded-lg text-left flex items-center gap-2">
+            🏦 IBAN / Virement
+          </button>
+          <button onClick={() => { handleSendSMS('adresse'); setShowSmsMenu(false); }}
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm rounded-lg text-left flex items-center gap-2">
+            📍 Adresse / Infos
+          </button>
+        </div>
+      )}
+
       {/* Timer appel */}
       {callStartTime && (
         <div className="flex flex-col items-center gap-1 p-2">
@@ -1097,8 +1197,8 @@ export default function IncomingCallPage() {
       </button>
 
       {/* BOUTON ENVOI SMS */}
-      <button onClick={handleSendSMS}
-        className="flex flex-col items-center gap-1 p-2 rounded-lg bg-green-600">
+      <button onClick={() => setShowSmsMenu(!showSmsMenu)}
+        className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-colors ${showSmsMenu ? 'bg-green-700' : 'bg-green-600'}`}>
         <MessageSquare className="w-6 h-6 text-white" />
         <span className="text-xs text-white">Envoi SMS</span>
       </button>
