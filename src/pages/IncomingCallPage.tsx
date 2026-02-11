@@ -94,6 +94,7 @@ export default function IncomingCallPage() {
     vehicule_variante: '',
     vehicule_annee: '',
     reference_commodo: '',
+    reference_serie: '',
     defauts_coches: [] as string[],
     defauts_texte: '',
     // Mode de prestation
@@ -795,7 +796,11 @@ export default function IncomingCallPage() {
     try {
       console.log('📝 Sauvegarde nouveau client...');
       const notesParts: string[] = [];
-      if (formData.reference_commodo) notesParts.push(`Commodo: ${formData.reference_commodo}`);
+      if (formData.reference_commodo) {
+        let comRef = `Commodo: ${formData.reference_commodo}`;
+        if (formData.reference_serie) comRef += ` (${formData.reference_serie})`;
+        notesParts.push(comRef);
+      }
       if (formData.vehicule_variante) notesParts.push(`Version: ${formData.vehicule_variante}`);
       if (formData.defauts_coches.length > 0) notesParts.push(`Défauts: ${formData.defauts_coches.join(', ')}`);
       if (formData.defauts_texte) notesParts.push(`Autres: ${formData.defauts_texte}`);
@@ -852,6 +857,10 @@ export default function IncomingCallPage() {
       if (newClient?.id) {
         console.log('✅ Client créé avec succès:', newClient.id);
         setSavedClientId(newClient.id);
+        toast({
+          title: "Client enregistré",
+          description: `La fiche ${formData.reference} a été créée avec succès.`,
+        });
         setStep('rating');
       } else {
         throw new Error('Échec de création en base');
@@ -913,7 +922,11 @@ export default function IncomingCallPage() {
       console.log('📝 Mise à jour client existant:', existingClient.id);
       // Construire les notes (même logique que handleSaveClient)
       const notesParts: string[] = [];
-      if (formData.reference_commodo) notesParts.push(`Commodo: ${formData.reference_commodo}`);
+      if (formData.reference_commodo) {
+        let comRef = `Commodo: ${formData.reference_commodo}`;
+        if (formData.reference_serie) comRef += ` (${formData.reference_serie})`;
+        notesParts.push(comRef);
+      }
       if (formData.vehicule_variante) notesParts.push(`Version: ${formData.vehicule_variante}`);
       if (formData.defauts_coches.length > 0) notesParts.push(`Défauts: ${formData.defauts_coches.join(', ')}`);
       if (formData.defauts_texte) notesParts.push(`Autres: ${formData.defauts_texte}`);
@@ -983,6 +996,10 @@ export default function IncomingCallPage() {
       if (error) throw error;
 
       console.log('✅ Client mis à jour avec succès');
+      toast({
+        title: "Fiche mise à jour",
+        description: "Les modifications ont été enregistrées.",
+      });
       setIsEditing(false);
       if (data) setExistingClient(data as Client);
       
@@ -1025,6 +1042,29 @@ export default function IncomingCallPage() {
     }
   };
 
+  const handleSendSMS = () => {
+    let message = "";
+    const clientName = formData.nom || (existingClient?.prenom) || "";
+    
+    if (formData.mode_prestation === 'envoi') {
+      message = `Bonjour ${clientName}, pour votre ${formData.vehicule_marque} ${formData.vehicule_modele}, le forfait réparation est de [PRIX]€ (frais de port inclus). Vous pouvez nous l'envoyer à l'adresse : 9Ter les Noës, 35890 Bourg-des-Comptes. Cordialement, Superia.`;
+    } else if (formData.sur_place_type === 'sur_rdv' && formData.rdv_date) {
+      const dateStr = new Date(formData.rdv_date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+      message = `Bonjour ${clientName}, nous vous confirmons votre RDV le ${dateStr} à ${formData.rdv_heure} pour votre ${formData.vehicule_marque} ${formData.vehicule_modele}. Adresse : 9Ter les Noës, 35890 Bourg-des-Comptes. Cordialement, Superia.`;
+    } else {
+      message = `Bonjour ${clientName}, concernant votre ${formData.vehicule_marque} ${formData.vehicule_modele}...`;
+    }
+
+    const encodedMessage = encodeURIComponent(message);
+    const smsUrl = `sms:${phoneNumber}?body=${encodedMessage}`;
+    window.open(smsUrl, '_blank');
+    
+    toast({
+      title: "SMS préparé",
+      description: "L'application de messagerie va s'ouvrir.",
+    });
+  };
+
   const CallControls = () => (
     <div className="fixed bottom-0 left-0 right-0 bg-slate-800 border-t border-slate-700 p-3 flex items-center justify-around z-50 safe-area-bottom">
       {/* Timer appel */}
@@ -1035,6 +1075,20 @@ export default function IncomingCallPage() {
         </div>
       )}
 
+      {/* BOUTON MICRO */}
+      <button onClick={toggleMic}
+        className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-colors ${micMuted ? 'bg-red-600' : 'bg-slate-700'}`}>
+        {micMuted ? <MicOff className="w-6 h-6 text-white" /> : <Mic className="w-6 h-6 text-slate-300" />}
+        <span className="text-xs text-slate-300">Micro</span>
+      </button>
+
+      {/* BOUTON HP (PH) */}
+      <button onClick={toggleSpeaker}
+        className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-colors ${speakerOn ? 'bg-blue-600' : 'bg-slate-700'}`}>
+        {speakerOn ? <Volume2 className="w-6 h-6 text-white" /> : <VolumeX className="w-6 h-6 text-slate-300" />}
+        <span className="text-xs text-slate-300">PH</span>
+      </button>
+
       {/* BOUTON NOTE / FICHE CLIENT */}
       <button onClick={toggleNote}
         className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-colors ${(step === 'form' || isEditing) ? 'bg-orange-600' : 'bg-slate-700'}`}>
@@ -1042,11 +1096,11 @@ export default function IncomingCallPage() {
         <span className="text-xs text-slate-300">Note</span>
       </button>
 
-      {/* Fermer Superia (retour à Google Téléphone) */}
-      <button onClick={handleClose}
-        className="flex flex-col items-center gap-1 p-2 rounded-lg bg-slate-700">
-        <X className="w-6 h-6 text-slate-300" />
-        <span className="text-xs text-slate-300">Fermer</span>
+      {/* BOUTON ENVOI SMS */}
+      <button onClick={handleSendSMS}
+        className="flex flex-col items-center gap-1 p-2 rounded-lg bg-green-600">
+        <MessageSquare className="w-6 h-6 text-white" />
+        <span className="text-xs text-white">Envoi SMS</span>
       </button>
     </div>
   );
@@ -1332,14 +1386,23 @@ export default function IncomingCallPage() {
               )}
 
               {/* Référence commodo */}
-              <div className="flex items-center gap-2">
-                <Wrench className="w-5 h-5 text-slate-400 flex-shrink-0" />
-                <select value={formData.reference_commodo} onChange={(e) => setFormData(prev => ({ ...prev, reference_commodo: e.target.value }))}
-                  className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white">
-                  <option value="">Réf. Commodo</option>
-                  {TYPES_COMMODO.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-                {formData.reference_commodo && <span className="text-green-400 text-sm font-bold">{formData.reference_commodo}</span>}
+              <div className="flex gap-2">
+                <div className="flex-1 flex items-center gap-2">
+                  <Wrench className="w-5 h-5 text-slate-400 flex-shrink-0" />
+                  <select value={formData.reference_commodo} onChange={(e) => setFormData(prev => ({ ...prev, reference_commodo: e.target.value }))}
+                    className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm">
+                    <option value="">Réf. Commodo</option>
+                    {TYPES_COMMODO.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div className="flex-1">
+                  <input
+                    value={formData.reference_serie}
+                    onChange={(e) => setFormData(prev => ({ ...prev, reference_serie: e.target.value }))}
+                    placeholder="N° Série (ex: 96...)"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm"
+                  />
+                </div>
               </div>
 
               {/* Défauts */}
@@ -1821,14 +1884,23 @@ export default function IncomingCallPage() {
           )}
 
           {/* Référence commodo */}
-          <div className="flex items-center gap-2">
-            <Wrench className="w-5 h-5 text-slate-400 flex-shrink-0" />
-            <select value={formData.reference_commodo} onChange={(e) => setFormData(prev => ({ ...prev, reference_commodo: e.target.value }))}
-              className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white">
-              <option value="">Réf. Commodo</option>
-              {TYPES_COMMODO.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-            {formData.reference_commodo && <span className="text-green-400 text-sm font-bold">{formData.reference_commodo}</span>}
+          <div className="flex gap-2">
+            <div className="flex-1 flex items-center gap-2">
+              <Wrench className="w-5 h-5 text-slate-400 flex-shrink-0" />
+              <select value={formData.reference_commodo} onChange={(e) => setFormData(prev => ({ ...prev, reference_commodo: e.target.value }))}
+                className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm">
+                <option value="">Réf. Commodo</option>
+                {TYPES_COMMODO.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="flex-1">
+              <input
+                value={formData.reference_serie}
+                onChange={(e) => setFormData(prev => ({ ...prev, reference_serie: e.target.value }))}
+                placeholder="N° Série (ex: 96...)"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm"
+              />
+            </div>
           </div>
 
           {/* Défauts */}
