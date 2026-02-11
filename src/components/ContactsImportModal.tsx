@@ -54,7 +54,7 @@ interface ContactWithStatus extends GoogleContactInfo {
   existingClientId?: string;
 }
 
-export function ContactsImportModalV2({ open, onOpenChange, onImportComplete }: ContactsImportModalProps) {
+export function ContactsImportModal({ open, onOpenChange, onImportComplete }: ContactsImportModalProps) {
   const { toast } = useToast();
   const { auth, isLoading: authLoading, authenticate, signOut, getContacts, isAvailable } = useGoogleContacts();
 
@@ -170,7 +170,7 @@ export function ContactsImportModalV2({ open, onOpenChange, onImportComplete }: 
       console.log(`📱 ${googleContacts.length} contacts récupérés de Google`);
 
       // Get existing clients from Supabase
-      const existingClients = await clientService.getAll();
+      const existingClients = await clientService.getAll(1, 5000);
       console.log(`💾 ${existingClients.length} clients existants en BDD`);
 
       // Map contacts and detect duplicates

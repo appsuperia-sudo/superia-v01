@@ -26,6 +26,10 @@ import { SimpleCallWorkflowManager } from "./components/call/SimpleCallWorkflowM
 import { networkStatusService } from "./services/networkStatusService";
 import { WifiOff } from "lucide-react";
 import { localStorageService } from "./services/localStorageService";
+import { smsTTSService } from "./services/smsTTSService";
+import { overlayFormService } from "./services/overlayFormService";
+import { callerIdService } from "./services/callerIdService";
+import { migratePhoneNotesToSupabase } from "./services/notesMigrationService";
 
 // Lazy loading pour améliorer les performances
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -41,6 +45,7 @@ const Annonces = lazy(() => import("./pages/Annonces"));
 const Statistiques = lazy(() => import("./pages/Statistiques"));
 const VoiceAssistant = lazy(() => import("./pages/VoiceAssistant"));
 const ChurnPrevention = lazy(() => import("./pages/ChurnPrevention"));
+const Catalog = lazy(() => import("./pages/Catalog"));
 const ScanPiece = lazy(() => import("./pages/ScanPiece"));
 const UnifiedTestPage = lazy(() => import("./pages/UnifiedTestPage"));
 const AutoTest = lazy(() => import("./pages/AutoTest"));
@@ -52,6 +57,7 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const RiskClientsPage = lazy(() => import("./pages/RiskClientsPage"));
 const CallSmsDashboard = lazy(() => import("./pages/CallSmsDashboard"));
 const BlockedNumbersPage = lazy(() => import("./pages/BlockedNumbersPage"));
+const IncomingCallPage = lazy(() => import("./pages/IncomingCallPage"));
 
 const queryClient = new QueryClient();
 
@@ -65,8 +71,25 @@ const App = () => {
     checkPermissions();
     initializeCallRecording();
     initializeSMSAndCallListeners();
+    initializeSMSTTS();
+    // Migration notes locales vers Supabase (one-shot)
+    migratePhoneNotesToSupabase().catch(err =>
+      console.error('[NotesMigration] Erreur:', err)
+    );
     return () => subscription.unsubscribe();
   }, []);
+
+  const initializeSMSTTS = async () => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    try {
+      console.log('🔊 Initialisation service TTS SMS...');
+      await smsTTSService.initialize();
+      console.log('✅ Service TTS SMS initialisé');
+    } catch (error) {
+      console.error('❌ Erreur initialisation TTS SMS:', error);
+    }
+  };
 
   const initializeCallRecording = async () => {
     if (!Capacitor.isNativePlatform()) return;
@@ -119,19 +142,31 @@ const App = () => {
       });
 
       // 🔥 DÉMARRAGE LISTENER APPELS
-      const callStart = await CallManager.startCallListener();
-      console.log('📞 Call Listener:', callStart);
+      console.log('📞 Préparation du listener d\'appels...');
 
-      // Écoute changements état appels
-      await CallManager.addListener('callStateChanged', (event) => {
+      // 1. Écoute changements état appels (ON ÉCOUTE D'ABORD)
+      await CallManager.addListener('callStateChanged', async (event) => {
         console.log('📞 CHANGEMENT ÉTAT APPEL:', event);
-        console.log('  - État:', event.state);
-        console.log('  - Numéro:', event.phoneNumber);
-        console.log('  - Direction:', event.direction);
-        console.log('  - Nom:', event.callerName || 'Inconnu');
+        
+        // V1.2: Identification automatique dès la sonnerie
+        if (event.state === 'ringing' && event.phoneNumber) {
+          console.log('🔍 Lookup Caller ID pour:', event.phoneNumber);
+          try {
+            await callerIdService.identifyAndPush(event.phoneNumber);
+          } catch (err) {
+            console.error('❌ Erreur lookup Caller ID:', err);
+          }
+        }
 
         // TODO: Déclencher popup enregistrement/notes selon état
       });
+
+      // 2. Démarrage listener natif (ON LANCE APRÈS)
+      const callStart = await CallManager.startCallListener();
+      console.log('📞 Call Listener démarré:', callStart);
+
+      // Initialiser le service formulaire overlay natif (post-appel)
+      await overlayFormService.init();
 
       console.log('✅ SMS & Call listeners ACTIVÉS et FONCTIONNELS');
     } catch (error) {
@@ -222,6 +257,7 @@ const App = () => {
                         {/* Routes publiques */}
                         <Route path="/login" element={<Login />} />
                         <Route path="/reset-password" element={<ResetPassword />} />
+                        <Route path="/incoming-call" element={<IncomingCallPage />} />
 
                         {/* Routes protégées */}
                         <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
@@ -240,6 +276,7 @@ const App = () => {
                           <Route path="statistiques" element={<Statistiques />} />
                           <Route path="voice-assistant" element={<VoiceAssistant />} />
                           <Route path="churn-prevention" element={<ChurnPrevention />} />
+                          <Route path="catalog" element={<Catalog />} />
                           <Route path="scan-piece" element={<ScanPiece />} />
                           <Route path="unified-test-page" element={<UnifiedTestPage />} />
                           <Route path="auto-test" element={<AutoTest />} />

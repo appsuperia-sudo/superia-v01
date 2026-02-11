@@ -16,6 +16,7 @@ const navItems = [
   { icon: Wrench, label: "🔧 Réparations", path: "/reparations", color: "text-orange-400" },
   { icon: FileText, label: "💰 Factures", path: "/factures", color: "text-yellow-400" },
   { icon: Package, label: "📦 Stock", path: "/stock", color: "text-purple-400" },
+  { icon: Wrench, label: "📂 Catalogue COM", path: "/catalog", color: "text-indigo-300" },
   { icon: Calendar, label: "📅 Planning", path: "/planning", color: "text-pink-400" },
   { icon: MessageSquare, label: "💬 SMS", path: "/sms", color: "text-cyan-400" },
   { icon: Mic, label: "🎤 Vocal", path: "/voice-assistant", color: "text-purple-400" },
@@ -79,7 +80,7 @@ const Layout = memo(() => {
               </div>
               <div className="hidden sm:block">
                 <h1 className="text-lg md:text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                  SUPERIA V1.1.96
+                  SUPERIA V1.1.210
                 </h1>
                 <p className="text-xs text-slate-400">
                   🤖 AI-Powered

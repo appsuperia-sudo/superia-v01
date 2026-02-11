@@ -6,12 +6,14 @@
  */
 
 import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import CallManager from '@/plugins/CallManager';
 import { useSimpleCallWorkflow } from '@/hooks/useSimpleCallWorkflow';
 import { PostCallActionPopup } from './PostCallActionPopup';
 
 export function SimpleCallWorkflowManager() {
+  const navigate = useNavigate();
   const {
     isInCall,
     isTranscribing,
@@ -65,6 +67,12 @@ export function SimpleCallWorkflowManager() {
     callerName?: string;
   }) => {
     console.log('📞 Call state changed:', event);
+
+    // Navigation vers la "belle interface" dès que ça sonne ou qu'on décroche
+    if (event.state === 'ringing' || event.state === 'offhook') {
+      console.log('🚀 Navigation vers IncomingCallPage...');
+      navigate(`/incoming-call?phone=${encodeURIComponent(event.phoneNumber)}&mode=${event.state}`);
+    }
 
     // Appel décroché (RINGING → OFFHOOK)
     if (event.state === 'offhook' && !isInCall) {

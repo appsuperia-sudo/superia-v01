@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { ClientStatut } from "@/types/superia";
 import { ClientDetailModal } from "@/components/ClientDetailModal";
 import { ClientFormModal } from "@/components/ClientFormModal";
-import { ContactsImportModalV2 as ContactsImportModal } from "@/components/ContactsImportModal";
+import { ContactsImportModal } from "@/components/ContactsImportModal";
 import { useClientsPaginated, useCreateClient, useUpdateClient, useDeleteClient, useClients } from "@/hooks/useClients";
 import { useInterventions } from "@/hooks/useInterventions";
 import type { Client as SupabaseClient } from "@/services/clientService";

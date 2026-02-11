@@ -1,4 +1,4 @@
-import vehiclesData from '@/constants/vehicles.json';
+import { getVehiclesFromCatalog, BrandInfo } from '../utils/vehicleData';
 
 export interface VehicleYear {
   year: string;
@@ -22,9 +22,9 @@ class VehicleDataService {
   }
 
   private loadVehicleData() {
-    // In a real application, this might fetch from an API
-    this.vehicles = vehiclesData as VehicleBrand[];
-    console.log(`[VehicleDataService] Loaded ${this.vehicles.length} vehicle brands.`);
+    // Source unique dynamique à partir du catalogue technique
+    this.vehicles = getVehiclesFromCatalog() as VehicleBrand[];
+    console.log(`[VehicleDataService] Dynamic load: ${this.vehicles.length} brands from Technical Catalog.`);
   }
 
   getAllBrands(): string[] {
@@ -45,7 +45,6 @@ class VehicleDataService {
     return [];
   }
 
-  // Optional: Get full brand/model data
   getBrandData(brand: string): VehicleBrand | undefined {
     return this.vehicles.find(v => v.brand === brand);
   }

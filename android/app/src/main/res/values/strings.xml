@@ -4,4 +4,5 @@
     <string name="title_activity_main">SUPERIA</string>
     <string name="package_name">com.superia.com2000</string>
     <string name="custom_url_scheme">com.superia.com2000</string>
+    <string name="accessibility_service_description">Permet à SUPERIA de lire les informations de l\'IA Xiaomi (HyperAI) pendant les appels pour enrichir automatiquement les notes client.</string>
 </resources>

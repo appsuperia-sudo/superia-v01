@@ -202,8 +202,8 @@ All colors MUST be HSL for consistency */
     white-space: nowrap;
   }
 
-  /* Fix cards overflow */
-  .card, [class*="card"] {
+  /* Fix cards overflow - except scroll containers */
+  .card, [class*="card"]:not([class*="overflow-auto"]) {
     max-width: 100%;
     overflow: hidden;
   }

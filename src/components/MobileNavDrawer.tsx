@@ -22,6 +22,7 @@ const navItems = [
   { label: "Clients", path: "/clients", emoji: "👥", description: "Gestion clients" },
   { label: "Factures", path: "/factures", emoji: "💰", description: "Facturation" },
   { label: "Stock", path: "/stock", emoji: "📦", description: "Gestion stock" },
+  { label: "Catalogue COM", path: "/catalog", emoji: "📂", description: "Catalogue Technique COM" },
   { label: "Planning", path: "/planning", emoji: "📅", description: "Rendez-vous" },
   { label: "SMS", path: "/sms", emoji: "💬", description: "Messagerie" },
   { label: "Assistant Vocal", path: "/voice-assistant", emoji: "🎤", description: "Mains libres" },

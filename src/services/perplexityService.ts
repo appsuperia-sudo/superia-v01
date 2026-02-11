@@ -370,6 +370,63 @@ Réponds de manière concise et professionnelle.`;
   }
 
   /**
+   * 📱 Identification Multi-Plateforme & Détection de Spam
+   * Cherche le numéro sur le web (annuaires, forums de spam, sites pro)
+   */
+  async lookupPhoneNumber(phoneNumber: string): Promise<{
+    name?: string;
+    type: 'pro' | 'perso' | 'spam' | 'inconnu';
+    spamScore: number; // 0 à 100
+    description?: string;
+    location?: string;
+    tags?: string[];
+  }> {
+    console.log('📱 Perplexity Lookup - Numéro:', phoneNumber);
+
+    const systemPrompt = `Tu es un expert en identification d'appels et détection de spam.
+Ton rôle est de chercher sur le web (annuaires, sites de signalement de spam, réseaux sociaux, sites d'entreprises) des informations sur un numéro de téléphone.
+Analyse si c'est un numéro légitime (entreprise, artisan), un numéro privé, ou un numéro de spam/démarchage.
+
+Réponds UNIQUEMENT en JSON valide avec cette structure:
+{
+  "name": "Nom de l'entreprise ou personne (si trouvé)",
+  "type": "pro" | "perso" | "spam" | "inconnu",
+  "spamScore": 0-100,
+  "description": "Bref résumé de l'identification (ex: Garage Peugeot à Paris, ou Démarchage assurance)",
+  "location": "Ville ou région si détectée",
+  "tags": ["fiable", "démarchage", "arnaque", "garage", "client", etc]
+}`;
+
+    const userPrompt = `Recherche des informations sur le numéro de téléphone: ${phoneNumber}
+Cherche sur les annuaires inversés, les sites comme PagesJaunes, Tellows, Dois-je-répondre, et les réseaux sociaux.`;
+
+    try {
+      const response = await this.chat(
+        [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+        PERPLEXITY_MODELS.SONAR_PRO, // Utilise impérativement la recherche web
+        { 
+          useCache: true, 
+          cacheTTL: 604800000, // Cache 7 jours pour les numéros
+          maxTokens: 500 
+        }
+      );
+
+      const jsonMatch = response.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON');
+      
+      const result = JSON.parse(jsonMatch[0]);
+      console.log('✅ Résultat Lookup IA:', result);
+      return result;
+    } catch (error) {
+      console.error('❌ Erreur Lookup IA:', error);
+      return { type: 'inconnu', spamScore: 0 };
+    }
+  }
+
+  /**
    * Suggérer optimisations business
    */
   async suggererOptimisations(stats: {

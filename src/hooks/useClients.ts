@@ -7,7 +7,7 @@ import { clientService, type Client, type CreateClientData, type UpdateClientDat
 export function useClients(filters?: { continent?: string; isFrancophone?: boolean; riskLevel?: string }) {
   return useQuery({
     queryKey: ['clients', filters],
-    queryFn: () => clientService.getAll(filters),
+    queryFn: () => clientService.getAll(1, 1000, filters),
     staleTime: 30000, // 30 secondes
   });
 }

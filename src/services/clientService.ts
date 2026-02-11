@@ -50,6 +50,7 @@ export interface CreateClientData {
   vehicule_modele?: string;
   vehicule_annee?: number;
   notes?: string;
+  pannes_frequentes?: string[];
 }
 
 export interface UpdateClientData extends Partial<CreateClientData> {
@@ -63,16 +64,24 @@ export interface UpdateClientData extends Partial<CreateClientData> {
 
 class ClientService {
   /**
-   * Récupérer tous les clients avec filtres optionnels
+   * Récupérer tous les clients avec filtres optionnels et pagination
+   * @param page - Numéro de page (0 = toutes les données, 1+ = paginé)
+   * @param limit - Nombre d'éléments par page (défaut: 50)
+   * @param filters - Filtres optionnels
    */
-  async getAll(filters?: { continent?: string; isFrancophone?: boolean; riskLevel?: string }) {
-    console.log('🔄 ClientService.getAll - Récupération clients avec filtres:', filters);
+  async getAll(
+    page: number = 1,
+    limit: number = 50,
+    filters?: { continent?: string; isFrancophone?: boolean; riskLevel?: string }
+  ) {
+    console.log(`🔄 ClientService.getAll - Page ${page}, limit ${limit}, filtres:`, filters);
 
     let query = supabase
       .from('clients')
-      .select('*')
+      .select('*', { count: 'exact' })
       .order('created_at', { ascending: false });
 
+    // Filtres
     if (filters?.continent) {
       query = query.eq('telephone_continent', filters.continent);
     }
@@ -83,14 +92,21 @@ class ClientService {
       query = query.eq('telephone_risque_arnaque', filters.riskLevel);
     }
 
-    const { data, error } = await query;
+    // Pagination (Toujours utiliser range)
+    const safePage = Math.max(1, page || 1);
+    const safeLimit = Math.max(1, limit || 50);
+    const offset = (safePage - 1) * safeLimit;
+    
+    query = query.range(offset, offset + safeLimit - 1);
+
+    const { data, error, count } = await query;
 
     if (error) {
       console.error('❌ Erreur récupération clients:', error);
       throw new Error(error.message);
     }
 
-    console.log(`✅ ${data?.length || 0} clients récupérés`);
+    console.log(`✅ ${data?.length || 0}/${count || 0} clients récupérés`);
     return data as Client[];
   }
 

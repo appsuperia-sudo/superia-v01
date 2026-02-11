@@ -40,6 +40,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import ApiMonitoringDashboard from "@/components/ApiMonitoringDashboard";
 import { PermissionsManager } from "@/components/PermissionsManager";
+import { HealthCheckPanel } from "@/components/HealthCheckPanel";
+
+import { callComService } from "@/services/callComService";
 
 const Settings = memo(() => {
   const { toast } = useToast();
@@ -213,7 +216,9 @@ const Settings = memo(() => {
             <TabsTrigger value="permissions" className="whitespace-nowrap">🔐 Permissions</TabsTrigger>
             <TabsTrigger value="apparence" className="whitespace-nowrap">🎨 Apparence</TabsTrigger>
             <TabsTrigger value="donnees" className="whitespace-nowrap">📊 Données</TabsTrigger>
+            <TabsTrigger value="telephonie" className="whitespace-nowrap">📞 Téléphonie</TabsTrigger>
             <TabsTrigger value="avance" className="whitespace-nowrap">⚙️ Avancé</TabsTrigger>
+            <TabsTrigger value="diagnostic" className="whitespace-nowrap">🩺 Diagnostic</TabsTrigger>
           </TabsList>
         </div>
 
@@ -765,6 +770,69 @@ const Settings = memo(() => {
           </Card>
         </TabsContent>
 
+        {/* TAB TÉLÉPHONIE */}
+        <TabsContent value="telephonie" className="space-y-4">
+          <Card className="bg-gradient-to-br from-slate-800 to-slate-700 border-slate-600">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center gap-2">
+                <Phone size={20} className="text-blue-400" />
+                Gestion des appels (CallCom)
+              </CardTitle>
+              <CardDescription className="text-slate-400">
+                Configurez Superia comme votre application de téléphone principale
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+                <h3 className="text-blue-300 font-semibold mb-2 flex items-center gap-2">
+                  <Shield size={16} />
+                  Application de téléphone par défaut
+                </h3>
+                <p className="text-sm text-slate-300 mb-4">
+                  Pour que Superia puisse afficher sa propre interface d'appel (avec km, temps de trajet et notes automatiques), elle doit être définie comme votre application de téléphone par défaut.
+                </p>
+                <Button 
+                  onClick={async () => {
+                    try {
+                      await callComService.requestDefaultDialer();
+                      toast({
+                        title: "📲 Demande envoyée",
+                        description: "Veuillez accepter Superia dans la fenêtre système qui vient de s'ouvrir."
+                      });
+                    } catch (err) {
+                      toast({
+                        title: "❌ Erreur",
+                        description: "Impossible d'ouvrir la sélection du composeur.",
+                        variant: "destructive"
+                      });
+                    }
+                  }}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  <Smartphone size={18} className="mr-2" />
+                  Définir Superia par défaut
+                </Button>
+              </div>
+
+              <div className="p-4 bg-slate-900/50 border border-slate-600 rounded-lg">
+                <h3 className="text-slate-200 font-semibold mb-2 flex items-center gap-2">
+                  <Monitor size={16} />
+                  Interface d'appel (InCallService)
+                </h3>
+                <p className="text-xs text-slate-400 mb-2">
+                  Status : {Capacitor.isNativePlatform() ? '✅ Prêt (Android)' : '❌ Non disponible (Web)'}
+                </p>
+                <ul className="text-xs text-slate-400 space-y-1 list-disc ml-4">
+                  <li>Remplacement total de l'écran d'appel</li>
+                  <li>Calcul automatique des km et temps via IGN</li>
+                  <li>Saisie de notes en temps réel</li>
+                  <li>Accès direct à Google Maps et Societe.com</li>
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         {/* TAB AVANCÉ */}
         <TabsContent value="avance" className="space-y-4">
           {/* PWA */}
@@ -854,6 +922,11 @@ const Settings = memo(() => {
               </Button>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* TAB DIAGNOSTIC */}
+        <TabsContent value="diagnostic" className="space-y-4">
+          <HealthCheckPanel />
         </TabsContent>
       </Tabs>
 
