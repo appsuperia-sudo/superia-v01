@@ -701,16 +701,49 @@ Si info complète (date + heure), mettre confidence: haute.
    * Marquer RDV comme confirmé
    */
   private async markAppointmentConfirmed(clientId: string): Promise<void> {
-    // TODO: Mettre à jour table rendez_vous ou interventions
-    console.log('✅ RDV confirmé pour client:', clientId);
+    const { error } = await supabase
+      .from('interventions')
+      .update({ statut: 'diagnostic', notes: 'RDV confirme par SMS' })
+      .eq('client_id', clientId)
+      .eq('statut', 'recu')
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (error) {
+      console.warn('Erreur confirmation RDV:', error);
+    } else {
+      console.log('RDV confirme pour client:', clientId);
+    }
   }
 
   /**
    * Marquer RDV comme annulé
    */
   private async markAppointmentCancelled(clientId: string): Promise<void> {
-    // TODO: Mettre à jour table rendez_vous
-    console.log('❌ RDV annulé pour client:', clientId);
+    const { data: intervention } = await supabase
+      .from('interventions')
+      .select('id, notes')
+      .eq('client_id', clientId)
+      .in('statut', ['recu', 'diagnostic'])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (intervention) {
+      const { error } = await supabase
+        .from('interventions')
+        .update({
+          statut: 'recu',
+          notes: (intervention.notes || '') + '\n[Annulation par SMS]',
+        })
+        .eq('id', intervention.id);
+
+      if (error) {
+        console.warn('Erreur annulation RDV:', error);
+      } else {
+        console.log('RDV annule pour client:', clientId);
+      }
+    }
   }
 
   /**

@@ -11,6 +11,7 @@ import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
 import SMSReceiver from '@/plugins/SMSReceiver';
 import SMSSender from '@/plugins/SMSSender';
+import { extractTarifService } from '@/services/extractTarifService';
 
 export interface IncomingSMS {
   id: string;
@@ -158,7 +159,26 @@ class SmartSMSService {
         console.warn('Erreur analyse SMS IA:', error);
       }
 
-      // 5. Notifier UI si réponse nécessaire
+      // 5. Enrichir reponse devis si intent = demande_devis
+      if (analysis.intent === 'demande_devis') {
+        try {
+          const tarifAnalysis = extractTarifService.analyzeForTarif(
+            sms.message,
+            sms.clientName || 'Client'
+          );
+          if (tarifAnalysis.devisAuto) {
+            analysis.suggestedResponse = tarifAnalysis.devisAuto.smsMessage;
+            console.log('Devis auto genere:', tarifAnalysis.devisAuto.total, 'EUR');
+          }
+          if (tarifAnalysis.extraction.found) {
+            console.log('Prix detecte dans SMS:', tarifAnalysis.extraction.montant, 'EUR');
+          }
+        } catch (err) {
+          console.warn('Erreur enrichissement tarif:', err);
+        }
+      }
+
+      // 6. Notifier UI si réponse nécessaire
       if (analysis.requiresResponse && this.onSMSReceived) {
         this.onSMSReceived(sms, analysis);
       }
