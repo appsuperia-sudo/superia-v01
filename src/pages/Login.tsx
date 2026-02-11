@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -16,11 +16,15 @@ import { Loader2, Lock, Mail } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { notificationService } from '@/services/notificationService';
 
+const AUTO_EMAIL = import.meta.env.VITE_AUTO_LOGIN_EMAIL || '';
+const AUTO_PASSWORD = import.meta.env.VITE_AUTO_LOGIN_PASSWORD || '';
+
 export default function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(AUTO_EMAIL);
+  const [password, setPassword] = useState(AUTO_PASSWORD);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const autoSubmitDone = useRef(false);
 
   // Reset password
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
@@ -29,6 +33,21 @@ export default function Login() {
 
   const { signIn } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (AUTO_EMAIL && AUTO_PASSWORD && !autoSubmitDone.current) {
+      autoSubmitDone.current = true;
+      console.log('Login: auto-submit avec credentials .env');
+      setIsLoading(true);
+      signIn(AUTO_EMAIL, AUTO_PASSWORD)
+        .then(() => navigate('/'))
+        .catch((err: Error) => {
+          console.log('Login auto-submit echoue:', err.message);
+          setError(err.message || 'Erreur de connexion automatique');
+          setIsLoading(false);
+        });
+    }
+  }, [signIn, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,7 +122,7 @@ export default function Login() {
                 <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 <Input
                   type="email"
-                  placeholder="johann@superia.com"
+                  placeholder="votre@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="pl-10 bg-slate-700 border-slate-600 text-white"
@@ -177,7 +196,7 @@ export default function Login() {
                       <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                       <Input
                         type="email"
-                        placeholder="johann@superia.com"
+                        placeholder="votre@email.com"
                         value={resetEmail}
                         onChange={(e) => setResetEmail(e.target.value)}
                         className="pl-10 bg-slate-700 border-slate-600 text-white"

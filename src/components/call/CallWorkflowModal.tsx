@@ -7,12 +7,12 @@ import { googlePhoneLookup } from '@/services/googlePhoneLookup';
 import {
   MARQUES,
   MODELES_PAR_MARQUE,
-  DEFAUTS_COMMODO,
   findVehiclesByPartialMatch,
   suggestCommodo,
   suggestYearRange,
-  VehicleModel
-} from '@/constants/vehicleModels';
+  type Modele as VehicleModel,
+} from '@/constants/vehicleData';
+import { DEFAUTS_COMMODO } from '@/constants/callComDefaults';
 
 // Types pour le workflow
 type CallType = 'unknown' | 'existing_client' | 'new_client' | 'not_client' | 'spam';

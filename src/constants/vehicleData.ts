@@ -407,3 +407,43 @@ export function getPeriodePourModele(marque: string, modele: string): string {
 
   return `${minYear}-${enCours ? 'auj.' : maxYear}`;
 }
+
+/**
+ * Map marque -> liste de noms de modeles (pour dropdowns)
+ */
+export const MODELES_PAR_MARQUE: Record<string, string[]> = Object.fromEntries(
+  Object.entries(DONNEES_VEHICULES).map(([marque, data]) => [
+    marque,
+    data.modeles.map(m => m.nom),
+  ])
+);
+
+/**
+ * Suggere la plage d'annees pour un marque/modele
+ */
+export function suggestYearRange(marque: string, modele: string): string {
+  return getPeriodePourModele(marque, modele);
+}
+
+/**
+ * Suggere le type de commodo pour un marque/modele/annee
+ */
+export function suggestCommodo(marque: string, modele: string, annee?: number): string {
+  if (annee) {
+    const variante = trouverVarianteParAnnee(marque, modele, annee);
+    if (variante) return variante.commodo;
+  }
+  const variantes = getVariantesPourModele(marque, modele);
+  if (variantes.length > 0) return variantes[variantes.length - 1].commodo;
+  return '';
+}
+
+/**
+ * Recherche vehicules par match partiel sur marque et modele
+ */
+export function findVehiclesByPartialMatch(marque: string, modele: string): Modele[] {
+  const marqueData = DONNEES_VEHICULES[marque];
+  if (!marqueData) return [];
+  const lower = modele.toLowerCase();
+  return marqueData.modeles.filter(m => m.nom.toLowerCase().includes(lower));
+}

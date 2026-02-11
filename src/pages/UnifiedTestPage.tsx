@@ -22,6 +22,8 @@ import { smartSMSService } from '@/services/smartSMSService';
 import { voiceService } from '@/services/voiceService';
 import { networkStatusService } from '@/services/networkStatusService';
 import { localStorageService } from '@/services/localStorageService';
+import { overlayFormService, type OverlayFormPayload } from '@/services/overlayFormService';
+import { DEFAUTS_COMMODO, NOTES_RAPIDES, MARQUES_COMMODO, COMMUNICATION_LEVELS, INTERET_LEVELS } from '@/constants/callComDefaults';
 
 interface RecentCall {
   id: string;
@@ -54,6 +56,20 @@ export default function UnifiedTestPage() {
   const [smsMessage, setSmsMessage] = useState('Test SMS depuis SUPERIA');
   const [transcript, setTranscript] = useState('');
   const [isListening, setIsListening] = useState(false);
+
+  // CallCom Notes test states
+  const [ccPhone, setCcPhone] = useState('0612345678');
+  const [ccMarque, setCcMarque] = useState('Peugeot');
+  const [ccModele, setCcModele] = useState('308');
+  const [ccAnnee, setCcAnnee] = useState('2015');
+  const [ccPhase, setCcPhase] = useState('Phase 1');
+  const [ccCp, setCcCp] = useState('35000');
+  const [ccDefauts, setCcDefauts] = useState<string[]>([]);
+  const [ccNotesRapides, setCcNotesRapides] = useState<string[]>([]);
+  const [ccRatingComm, setCcRatingComm] = useState<number>(2);
+  const [ccRatingInterest, setCcRatingInterest] = useState<number>(2);
+  const [ccNoteLibre, setCcNoteLibre] = useState('');
+  const [ccLastResult, setCcLastResult] = useState<string>('');
 
   // TestDebug states
   const [recentCalls, setRecentCalls] = useState<RecentCall[]>([]);
@@ -298,6 +314,80 @@ export default function UnifiedTestPage() {
         description: error.message,
         variant: 'destructive',
       });
+    }
+  };
+
+  // ===========================
+  // CallCom Notes Test Functions
+  // ===========================
+
+  const toggleDefaut = (id: string) => {
+    setCcDefauts(prev => prev.includes(id) ? prev.filter(d => d !== id) : [...prev, id]);
+  };
+
+  const toggleNoteRapide = (id: string) => {
+    setCcNotesRapides(prev => prev.includes(id) ? prev.filter(n => n !== id) : [...prev, id]);
+  };
+
+  const testCallComNotes = async () => {
+    setLoading('callcom');
+    setCcLastResult('');
+    try {
+      const notesRapidesLabels = ccNotesRapides
+        .map(id => NOTES_RAPIDES.find(n => n.id === id)?.label)
+        .filter(Boolean);
+
+      const fullNotes = [
+        ...notesRapidesLabels,
+        ccNoteLibre ? ccNoteLibre : null,
+      ].filter(Boolean).join(' | ');
+
+      const comId = `TEST-${Date.now()}`;
+
+      const payload: OverlayFormPayload = {
+        comId,
+        phoneNumber: ccPhone,
+        marque: ccMarque,
+        modele: ccModele,
+        annee: ccAnnee,
+        phase: ccPhase,
+        defauts: ccDefauts,
+        cp: ccCp,
+        ratingComm: ccRatingComm,
+        ratingInterest: ccRatingInterest,
+        notes: fullNotes,
+        action: 'test',
+        timestamp: Date.now(),
+      };
+
+      console.log('[TestCallCom] Envoi payload:', JSON.stringify(payload));
+
+      const result = await overlayFormService.saveToSupabase(payload);
+
+      const resultText = result.isNewClient
+        ? `Nouveau client cree (${result.clientId})`
+        : `Client mis a jour (${result.clientId})`;
+      const interventionText = result.interventionId
+        ? ` + Intervention ${result.interventionId}`
+        : ' (pas d\'intervention)';
+
+      setCcLastResult(`${resultText}${interventionText}`);
+
+      toast({
+        title: result.isNewClient ? 'Nouveau client cree' : 'Client mis a jour',
+        description: `ComId: ${comId} | Defauts: ${ccDefauts.length} | Notes: ${notesRapidesLabels.length}`,
+      });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Erreur inconnue';
+      setCcLastResult(`Erreur: ${message}`);
+      toast({
+        title: 'Erreur CallCom',
+        description: message,
+        variant: 'destructive',
+      });
+      console.error('[TestCallCom] Erreur:', error);
+    } finally {
+      setLoading(null);
     }
   };
 
@@ -697,6 +787,181 @@ export default function UnifiedTestPage() {
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Section Test CallCom Notes */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Phone className="w-5 h-5" />
+            Test CallCom Notes (Data Bridge)
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Simule un formulaire post-appel natif et sauvegarde dans Supabase
+          </p>
+
+          {/* Ligne 1 : Telephone + Marque + Modele */}
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="text-xs font-medium">Telephone</label>
+              <Input value={ccPhone} onChange={e => setCcPhone(e.target.value)} placeholder="06..." className="bg-slate-800 text-white border-slate-600" />
+            </div>
+            <div>
+              <label className="text-xs font-medium">Marque</label>
+              <select value={ccMarque} onChange={e => setCcMarque(e.target.value)} className="w-full mt-1 px-2 py-2 border rounded-md bg-slate-800 text-white border-slate-600 text-sm">
+                {MARQUES_COMMODO.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium">Modele</label>
+              <Input value={ccModele} onChange={e => setCcModele(e.target.value)} className="bg-slate-800 text-white border-slate-600" />
+            </div>
+          </div>
+
+          {/* Ligne 2 : Annee + Phase + CP */}
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="text-xs font-medium">Annee</label>
+              <Input value={ccAnnee} onChange={e => setCcAnnee(e.target.value)} className="bg-slate-800 text-white border-slate-600" />
+            </div>
+            <div>
+              <label className="text-xs font-medium">Phase</label>
+              <Input value={ccPhase} onChange={e => setCcPhase(e.target.value)} placeholder="Phase 1" className="bg-slate-800 text-white border-slate-600" />
+            </div>
+            <div>
+              <label className="text-xs font-medium">Code Postal</label>
+              <Input value={ccCp} onChange={e => setCcCp(e.target.value)} className="bg-slate-800 text-white border-slate-600" />
+            </div>
+          </div>
+
+          {/* Defauts Commodo */}
+          <div>
+            <label className="text-xs font-medium block mb-1">Defauts Commodo</label>
+            <div className="flex flex-wrap gap-1">
+              {DEFAUTS_COMMODO.map(d => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => toggleDefaut(d.id)}
+                  className={`px-2 py-1 text-xs rounded-md border transition-colors ${
+                    ccDefauts.includes(d.id)
+                      ? 'bg-blue-600 text-white border-blue-500'
+                      : 'bg-slate-700 text-slate-300 border-slate-600'
+                  }`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+            {ccDefauts.length > 0 && (
+              <p className="text-xs text-blue-400 mt-1">Selectionnes: {ccDefauts.join(', ')}</p>
+            )}
+          </div>
+
+          {/* Ratings */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs font-medium block mb-1">Communication</label>
+              <div className="flex gap-1">
+                {COMMUNICATION_LEVELS.map(l => (
+                  <button
+                    key={l.value}
+                    type="button"
+                    onClick={() => setCcRatingComm(l.value)}
+                    className={`flex-1 px-2 py-1 text-xs rounded-md border transition-colors ${
+                      ccRatingComm === l.value
+                        ? 'text-white border-transparent'
+                        : 'bg-slate-700 text-slate-300 border-slate-600'
+                    }`}
+                    style={ccRatingComm === l.value ? { backgroundColor: l.color } : {}}
+                  >
+                    {l.value} {l.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-medium block mb-1">Interet</label>
+              <div className="flex gap-1">
+                {INTERET_LEVELS.map(l => (
+                  <button
+                    key={l.value}
+                    type="button"
+                    onClick={() => setCcRatingInterest(l.value)}
+                    className={`flex-1 px-2 py-1 text-xs rounded-md border transition-colors ${
+                      ccRatingInterest === l.value
+                        ? 'text-white border-transparent'
+                        : 'bg-slate-700 text-slate-300 border-slate-600'
+                    }`}
+                    style={ccRatingInterest === l.value ? { backgroundColor: l.color } : {}}
+                  >
+                    {l.value} {l.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Notes Rapides */}
+          <div>
+            <label className="text-xs font-medium block mb-1">Notes Rapides</label>
+            <div className="space-y-1">
+              {(['client', 'technique', 'commercial'] as const).map(cat => (
+                <div key={cat} className="flex flex-wrap gap-1">
+                  <span className="text-[10px] uppercase text-slate-500 w-16 pt-1 shrink-0">{cat}</span>
+                  {NOTES_RAPIDES.filter(n => n.category === cat).map(n => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => toggleNoteRapide(n.id)}
+                      className={`px-2 py-0.5 text-xs rounded-md border transition-colors ${
+                        ccNotesRapides.includes(n.id)
+                          ? 'bg-emerald-600 text-white border-emerald-500'
+                          : 'bg-slate-700 text-slate-300 border-slate-600'
+                      }`}
+                    >
+                      {n.icon} {n.label}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Note libre */}
+          <div>
+            <label className="text-xs font-medium block mb-1">Note libre</label>
+            <Textarea
+              value={ccNoteLibre}
+              onChange={e => setCcNoteLibre(e.target.value)}
+              placeholder="Notes supplementaires..."
+              rows={2}
+              className="bg-slate-800 text-white border-slate-600"
+            />
+          </div>
+
+          {/* Bouton Submit */}
+          <Button
+            onClick={testCallComNotes}
+            disabled={loading === 'callcom' || !ccPhone}
+            className="w-full bg-gradient-to-r from-blue-500 to-emerald-500 hover:from-blue-600 hover:to-emerald-600"
+          >
+            {loading === 'callcom' ? 'Sauvegarde...' : 'Envoyer CallCom Notes'}
+          </Button>
+
+          {/* Resultat */}
+          {ccLastResult && (
+            <div className={`p-3 rounded-lg text-sm ${
+              ccLastResult.startsWith('Erreur')
+                ? 'bg-red-900/30 border border-red-700 text-red-300'
+                : 'bg-green-900/30 border border-green-700 text-green-300'
+            }`}>
+              {ccLastResult}
             </div>
           )}
         </CardContent>

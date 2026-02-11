@@ -13,22 +13,24 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const AUTO_EMAIL = import.meta.env.VITE_AUTO_LOGIN_EMAIL || '';
+const AUTO_PASSWORD = import.meta.env.VITE_AUTO_LOGIN_PASSWORD || '';
+const MAX_RETRIES = 3;
+const RETRY_DELAY = 2000;
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const autoLogin = async () => {
-    const email = import.meta.env.VITE_AUTO_LOGIN_EMAIL;
-    const password = import.meta.env.VITE_AUTO_LOGIN_PASSWORD;
-
-    if (!email || !password) {
+  const autoLogin = async (attempt = 1): Promise<void> => {
+    if (!AUTO_EMAIL || !AUTO_PASSWORD) {
       console.log('Auto-login: credentials non configurees dans .env');
       setLoading(false);
       return;
     }
 
-    console.log('Auto-login en cours...');
+    console.log(`Auto-login tentative ${attempt}/${MAX_RETRIES}...`);
 
     try {
       const { data: { session: existingSession } } = await supabase.auth.getSession();
@@ -41,19 +43,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: AUTO_EMAIL,
+        password: AUTO_PASSWORD,
+      });
 
       if (error) {
         console.log('Auto-login echoue:', error.message);
+        if (attempt < MAX_RETRIES) {
+          await new Promise(r => setTimeout(r, RETRY_DELAY));
+          return autoLogin(attempt + 1);
+        }
       } else if (data.session) {
         console.log('Auto-login OK:', data.user?.email);
         setSession(data.session);
         setUser(data.user);
       }
     } catch (err) {
-      console.log('Auto-login erreur reseau, redirection login');
+      console.log(`Auto-login erreur reseau (tentative ${attempt})`);
+      if (attempt < MAX_RETRIES) {
+        await new Promise(r => setTimeout(r, RETRY_DELAY));
+        return autoLogin(attempt + 1);
+      }
     } finally {
-      setLoading(false);
+      if (attempt >= MAX_RETRIES || user) {
+        setLoading(false);
+      }
     }
   };
 
