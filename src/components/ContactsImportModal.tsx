@@ -112,12 +112,12 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
 
       // Automatically load contacts after auth
       loadContacts();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur authentification:', error);
 
       toast({
         title: "❌ Erreur authentification",
-        description: error.message || "Impossible de se connecter à Google",
+        description: error instanceof Error ? error.message : "Impossible de se connecter à Google",
         variant: "destructive",
         duration: 5000
       });
@@ -141,12 +141,12 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
         description: "Vous êtes déconnecté de Google",
         duration: 2000
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur déconnexion:', error);
 
       toast({
         title: "❌ Erreur",
-        description: error.message || "Erreur lors de la déconnexion",
+        description: error instanceof Error ? error.message : "Erreur lors de la déconnexion",
         variant: "destructive"
       });
     }
@@ -199,17 +199,19 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
         title: "✅ Contacts chargés",
         description: `${contactsWithStatus.length} contacts trouvés • ${contactsWithStatus.filter(c => !c.isDuplicate).length} nouveaux`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur chargement contacts:', error);
+
+      const errorMessage = error instanceof Error ? error.message : "Impossible de charger les contacts";
 
       toast({
         title: "❌ Erreur",
-        description: error.message || "Impossible de charger les contacts",
+        description: errorMessage,
         variant: "destructive"
       });
 
       // If token expired, reset auth
-      if (error.message?.includes('Token expiré') || error.message?.includes('401')) {
+      if (errorMessage.includes('Token expiré') || errorMessage.includes('401')) {
         await signOut();
       }
     } finally {
@@ -338,11 +340,11 @@ export function ContactsImportModal({ open, onOpenChange, onImportComplete }: Co
       // Close modal and refresh clients list
       onImportComplete();
       onOpenChange(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur import batch:', error);
       toast({
         title: "❌ Erreur import",
-        description: error.message || "Une erreur est survenue lors de l'import",
+        description: error instanceof Error ? error.message : "Une erreur est survenue lors de l'import",
         variant: "destructive"
       });
     } finally {

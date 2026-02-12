@@ -55,11 +55,11 @@ export default function StockAIOptimizer({ stock, onRefresh }: StockAIOptimizerP
         title: '🤖 Analyse IA terminée',
         description: `${result.recommendations.length} recommandations générées`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur analyse stock:', error);
       toast({
         title: '❌ Erreur',
-        description: error.message || 'Impossible d\'analyser le stock',
+        description: error instanceof Error ? error.message : 'Impossible d\'analyser le stock',
         variant: 'destructive',
       });
     } finally {

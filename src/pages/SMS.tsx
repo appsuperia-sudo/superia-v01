@@ -106,11 +106,11 @@ const SMS = memo(() => {
         title: "✨ SMS généré avec IA !",
         description: "Message personnalisé créé par Perplexity Pro",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur génération SMS IA:', error);
       toast({
         title: "❌ Erreur génération IA",
-        description: error.message || "Impossible de générer le SMS",
+        description: error instanceof Error ? error.message : "Impossible de générer le SMS",
         variant: "destructive"
       });
     } finally {
@@ -228,10 +228,10 @@ const SMS = memo(() => {
           description: `${result.clientsUpdated.length} clients mis à jour`,
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "❌ Erreur",
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erreur traitement SMS',
         variant: "destructive"
       });
     } finally {

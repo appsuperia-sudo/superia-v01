@@ -73,11 +73,11 @@ export default function SmartInvoiceGenerator({
       if (onSuggest) {
         onSuggest(suggestionData);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur génération tarif:', error);
       toast({
         title: '❌ Erreur',
-        description: error.message || 'Impossible de générer la suggestion',
+        description: error instanceof Error ? error.message : 'Impossible de générer la suggestion',
         variant: 'destructive',
       });
     } finally {

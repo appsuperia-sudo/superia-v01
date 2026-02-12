@@ -870,7 +870,7 @@ export default function IncomingCallPage() {
       } else {
         throw new Error('Échec de création en base');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur création client:', error);
       // Tenter de notifier l'utilisateur via une alerte ou un toast
     } finally {
@@ -1009,7 +1009,7 @@ export default function IncomingCallPage() {
       setIsEditing(false);
       if (data) setExistingClient(data as Client);
       
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur mise à jour client:', error);
     } finally {
       setIsSaving(false);

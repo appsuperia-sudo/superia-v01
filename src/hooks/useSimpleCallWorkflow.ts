@@ -105,11 +105,11 @@ export const useSimpleCallWorkflow = () => {
       // Démarrer transcription automatiquement
       await startTranscription(phoneNumber, direction);
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erreur démarrage appel:', error);
       toast({
         title: '❌ Erreur',
-        description: error.message || 'Impossible de démarrer le workflow',
+        description: error instanceof Error ? error.message : 'Impossible de démarrer le workflow',
         variant: 'destructive',
       });
     }
@@ -139,11 +139,11 @@ export const useSimpleCallWorkflow = () => {
         duration: 3000,
       });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erreur transcription:', error);
       toast({
         title: '⚠️ Transcription désactivée',
-        description: error.message || 'Impossible de démarrer la transcription',
+        description: error instanceof Error ? error.message : 'Impossible de démarrer la transcription',
         variant: 'default',
       });
     }
@@ -185,11 +185,11 @@ export const useSimpleCallWorkflow = () => {
         },
       }));
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erreur fin appel:', error);
       toast({
         title: '❌ Erreur',
-        description: error.message || 'Impossible de terminer l\'appel',
+        description: error instanceof Error ? error.message : 'Impossible de terminer l\'appel',
         variant: 'destructive',
       });
 

@@ -72,9 +72,9 @@ export function CallRecordingPopup() {
     try {
       const mode = await callRecordingService.startRecording(useSpeaker);
       setRecordingMode(mode);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur démarrage enregistrement:', error);
-      notificationService.error(error.message || 'Erreur enregistrement');
+      notificationService.error(error instanceof Error ? error.message : 'Erreur enregistrement');
     }
   }, []);
 

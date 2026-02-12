@@ -33,11 +33,11 @@ export default function BusinessOptimizationCard({ stats }: BusinessOptimization
         title: "✨ Analyse IA terminée !",
         description: `${suggestions.length} optimisations suggérées par Perplexity Pro`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur analyse optimisations:', error);
       toast({
         title: "❌ Erreur analyse IA",
-        description: error.message || "Impossible d'analyser les optimisations",
+        description: error instanceof Error ? error.message : "Impossible d'analyser les optimisations",
         variant: "destructive"
       });
 

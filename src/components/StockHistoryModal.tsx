@@ -84,9 +84,9 @@ export function StockHistoryModal({ open, onOpenChange, pieceId, pieceNom }: Sto
 
       console.log(`✅ ${data?.length || 0} mouvements chargés`);
       setMovements(data || []);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('❌ Erreur chargement historique:', err);
-      setError(err.message || 'Impossible de charger l\'historique');
+      setError(err instanceof Error ? err.message : 'Impossible de charger l\'historique');
     } finally {
       setLoading(false);
     }

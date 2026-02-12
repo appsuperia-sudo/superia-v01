@@ -52,11 +52,11 @@ export default function ScanPiece() {
         });
       }
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erreur scan:', error);
       toast({
         title: '❌ Erreur scan',
-        description: error.message || 'Impossible de scanner la pièce',
+        description: error instanceof Error ? error.message : 'Impossible de scanner la pièce',
         variant: 'destructive'
       });
     } finally {

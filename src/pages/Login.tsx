@@ -57,8 +57,8 @@ export default function Login() {
     try {
       await signIn(email, password);
       navigate('/');
-    } catch (err: any) {
-      setError(err.message || 'Erreur de connexion');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Erreur de connexion');
     } finally {
       setIsLoading(false);
     }
@@ -92,10 +92,10 @@ export default function Login() {
       setResetEmail('');
 
       console.log('✅ Email de réinitialisation envoyé à:', resetEmail);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur reset password:', error);
       notificationService.error('Erreur envoi email', {
-        description: error.message || 'Une erreur est survenue',
+        description: error instanceof Error ? error.message : 'Une erreur est survenue',
       });
     } finally {
       setIsResetLoading(false);

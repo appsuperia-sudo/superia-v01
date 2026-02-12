@@ -69,7 +69,7 @@ export function useBiometricGuard(): BiometricGuardResult {
       const availability = await biometricAuthService.isAvailable();
       console.log('🔐 Biometric availability:', availability);
       return availability.isAvailable;
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Error checking biometric availability:', error);
       return false;
     }
@@ -147,7 +147,7 @@ export function useBiometricGuard(): BiometricGuardResult {
         });
 
         return await Promise.resolve(action());
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('❌ Biometric guard error:', error);
 
         // En cas d'erreur, on continue quand même (fail-safe)

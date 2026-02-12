@@ -63,11 +63,11 @@ export default function PredictiveAnalyticsDashboard({
         title: '🤖 Analyse prédictive terminée',
         description: 'Prévisions et tendances générées',
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur prévisions:', error);
       toast({
         title: '❌ Erreur',
-        description: error.message || 'Impossible de charger les prévisions',
+        description: error instanceof Error ? error.message : 'Impossible de charger les prévisions',
         variant: 'destructive',
       });
     } finally {

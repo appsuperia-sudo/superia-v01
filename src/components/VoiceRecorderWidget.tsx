@@ -58,9 +58,9 @@ export function VoiceRecorderWidget({ interventionId, onNoteAdded }: VoiceRecord
       } else {
         notificationService.error('Impossible de démarrer l\'enregistrement');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erreur démarrage enregistrement:', error);
-      notificationService.error(error.message || 'Erreur enregistrement');
+      notificationService.error(error instanceof Error ? error.message : 'Erreur enregistrement');
     } finally {
       setLoading(false);
     }

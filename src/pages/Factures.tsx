@@ -90,11 +90,11 @@ const Factures = memo(() => {
         title: '✅ PDF généré avec succès !',
         description: `Le fichier a été sauvegardé ici : ${filePath}`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur lors de la génération du PDF:', error);
       toast({
         title: '❌ Erreur de génération PDF',
-        description: error.message || 'Une erreur est survenue.',
+        description: error instanceof Error ? error.message : 'Une erreur est survenue.',
         variant: 'destructive',
       });
     }
@@ -171,11 +171,11 @@ const Factures = memo(() => {
       console.log('✅ Composeur email ouvert');
       // Note: Le composeur email natif s'ouvre, pas besoin de toast success ici
       // L'utilisateur envoie l'email manuellement depuis l'app email native
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur envoi email:', error);
       toast({
         title: '❌ Erreur d\'envoi',
-        description: error.message || 'Impossible d\'ouvrir le composeur email.',
+        description: error instanceof Error ? error.message : 'Impossible d\'ouvrir le composeur email.',
         variant: 'destructive',
       });
     }

@@ -60,11 +60,11 @@ export default function ClientAIRecommendations({ client }: ClientAIRecommendati
       setRecommendations(recs);
 
       console.log('✅ Analyse IA terminée:', { health, recs });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur analyse IA client:', error);
       toast({
         title: '❌ Erreur IA',
-        description: error.message || 'Impossible d\'analyser le client',
+        description: error instanceof Error ? error.message : 'Impossible d\'analyser le client',
         variant: 'destructive',
       });
     } finally {

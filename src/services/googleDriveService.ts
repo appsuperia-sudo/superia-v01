@@ -161,7 +161,7 @@ class GoogleDriveService {
 
       // Mode mock temporaire jusqu'à installation du package
       throw new Error('Package Google One Tap pas encore installé');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[GoogleDrive] Error native auth:', error);
 
       // Si erreur = credentials manquantes, utiliser mock
@@ -311,7 +311,7 @@ class GoogleDriveService {
    * Créer dossier
    */
   private async createFolder(folderName: string, parentId?: string): Promise<DriveFile> {
-    const metadata: any = {
+    const metadata: { name: string; mimeType: string; parents?: string[] } = {
       name: folderName,
       mimeType: 'application/vnd.google-apps.folder',
     };

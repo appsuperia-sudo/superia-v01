@@ -47,7 +47,7 @@ class EmailService {
       const result = await EmailComposer.hasAccount();
       console.log('📧 Email account available:', result.hasAccount);
       return result.hasAccount;
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur vérification compte email:', error);
       return false;
     }
@@ -90,7 +90,7 @@ class EmailService {
       });
 
       console.log('✅ Composeur email ouvert avec succès');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur ouverture composeur email:', error);
       throw error;
     }

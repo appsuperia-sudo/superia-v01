@@ -88,9 +88,9 @@ export function RepairPhotosModal({
       const data = await interventionPhotoService.getByInterventionId(interventionId);
       console.log(`✅ ${data.length} photo(s) chargée(s)`);
       setPhotos(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('❌ Erreur chargement photos:', err);
-      setError(err.message || 'Impossible de charger les photos');
+      setError(err instanceof Error ? err.message : 'Impossible de charger les photos');
     } finally {
       setLoading(false);
     }
@@ -151,11 +151,11 @@ export function RepairPhotosModal({
       // Reset capture mode
       setCaptureMode(false);
       setCaptureState({ type: 'before', description: '' });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('❌ Erreur capture photo:', err);
       toast({
         title: "❌ Erreur",
-        description: err.message || 'Impossible de capturer la photo',
+        description: err instanceof Error ? err.message : 'Impossible de capturer la photo',
         variant: "destructive"
       });
     } finally {
@@ -184,7 +184,7 @@ export function RepairPhotosModal({
 
       // Reload photos
       await loadPhotos();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('❌ Erreur suppression:', err);
       toast({
         title: "❌ Erreur",

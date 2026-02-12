@@ -54,11 +54,11 @@ export default function AIInsightsPanel({
           description: 'Aucune anomalie détectée. Tout va bien !',
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur chargement insights IA:', error);
       toast({
         title: '❌ Erreur IA',
-        description: error.message || 'Impossible de charger les insights',
+        description: error instanceof Error ? error.message : 'Impossible de charger les insights',
         variant: 'destructive',
       });
     } finally {

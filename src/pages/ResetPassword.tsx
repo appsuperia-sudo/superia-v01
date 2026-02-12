@@ -75,11 +75,12 @@ export default function ResetPassword() {
         navigate('/login');
       }, 2000);
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur réinitialisation mot de passe:', error);
-      setError(error.message || 'Une erreur est survenue');
+      const errorMessage = error instanceof Error ? error.message : 'Une erreur est survenue';
+      setError(errorMessage);
       notificationService.error('Erreur', {
-        description: error.message || 'Impossible de réinitialiser le mot de passe',
+        description: errorMessage,
       });
     } finally {
       setIsLoading(false);

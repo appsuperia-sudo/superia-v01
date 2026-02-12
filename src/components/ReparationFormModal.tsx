@@ -119,11 +119,11 @@ export const ReparationFormModal = ({ open, onClose, clientId }: ReparationFormM
         title: "✨ Analyse IA terminée !",
         description: `Diagnostic: ${analysis.gravite.toUpperCase()} • Tarif: ${tarif.total}€`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur analyse IA:', error);
       toast({
         title: "❌ Erreur analyse IA",
-        description: error.message || "Impossible d'analyser le problème",
+        description: error instanceof Error ? error.message : "Impossible d'analyser le problème",
         variant: "destructive"
       });
     } finally {

@@ -103,11 +103,11 @@ Réponds de manière concise, professionnelle et actionnable. Utilise des emojis
 
       setMessages(prev => [...prev, assistantMessage]);
       console.log('✅ Réponse IA reçue');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur IA:', error);
       toast({
         title: '❌ Erreur IA',
-        description: error.message || 'Impossible de contacter l\'assistant IA',
+        description: error instanceof Error ? error.message : 'Impossible de contacter l\'assistant IA',
         variant: 'destructive',
       });
 

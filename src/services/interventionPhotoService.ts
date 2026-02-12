@@ -70,7 +70,7 @@ class InterventionPhotoService {
 
       console.log('✅ Photo créée en BDD:', data.id);
       return data;
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur create photo:', error);
       throw error;
     }
@@ -93,7 +93,7 @@ class InterventionPhotoService {
 
       console.log(`✅ ${data.length} photo(s) chargée(s)`);
       return data;
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur getByInterventionId:', error);
       return [];
     }
@@ -113,7 +113,7 @@ class InterventionPhotoService {
       if (error) throw error;
 
       return data;
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur getByClientId:', error);
       return [];
     }
@@ -134,7 +134,7 @@ class InterventionPhotoService {
       if (error) throw error;
 
       console.log('✅ Photo supprimée de BDD');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur delete photo:', error);
       throw error;
     }
@@ -153,7 +153,7 @@ class InterventionPhotoService {
       if (error) throw error;
 
       console.log('✅ Description mise à jour');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur updateDescription:', error);
       throw error;
     }
@@ -190,7 +190,7 @@ class InterventionPhotoService {
       });
 
       return counts;
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erreur getPhotoCountsByType:', error);
       return { before: 0, after: 0, diagnostic: 0, other: 0, total: 0 };
     }

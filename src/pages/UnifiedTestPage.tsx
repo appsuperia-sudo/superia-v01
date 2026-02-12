@@ -146,10 +146,10 @@ export default function UnifiedTestPage() {
       });
 
       console.log('[TestServices] PDF généré:', pdfPath);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: '❌ Erreur PDF',
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erreur inconnue',
         variant: 'destructive',
       });
       console.error('[TestServices] Erreur PDF:', error);
@@ -175,10 +175,10 @@ export default function UnifiedTestPage() {
       } else {
         throw new Error('Authentification échouée');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: '❌ Erreur Google Auth',
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erreur inconnue',
         variant: 'destructive',
       });
     } finally {
@@ -212,10 +212,10 @@ export default function UnifiedTestPage() {
         description: `Fichier ${file.name} uploadé (${file.id})`,
         variant: 'default',
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: '❌ Erreur Upload',
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erreur inconnue',
         variant: 'destructive',
       });
     } finally {
@@ -243,10 +243,10 @@ export default function UnifiedTestPage() {
       } else {
         throw new Error('Envoi échoué');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: '❌ Erreur SMS',
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erreur inconnue',
         variant: 'destructive',
       });
     } finally {
@@ -265,10 +265,10 @@ export default function UnifiedTestPage() {
       } else {
         throw new Error('Web Speech API non supportée');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: '❌ Erreur Voice',
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erreur inconnue',
         variant: 'destructive',
       });
     }
@@ -308,10 +308,10 @@ export default function UnifiedTestPage() {
     try {
       await voiceService.speak('Bonjour, je suis SUPERIA, votre assistant vocal.');
       toast({ title: '🔊 TTS exécuté' });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: '❌ Erreur TTS',
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erreur inconnue',
         variant: 'destructive',
       });
     }
