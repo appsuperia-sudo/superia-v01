@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.media.AudioManager;
+import android.os.Build;
 import android.net.Uri;
 import android.provider.ContactsContract;
 import android.util.Log;
@@ -237,20 +238,25 @@ public class CallManagerPlugin extends Plugin {
 
         if (audioManager != null) {
             try {
-                // Forcer le mode communication (nécessaire pour speaker pendant appel)
-                int currentMode = audioManager.getMode();
-                if (currentMode != AudioManager.MODE_IN_COMMUNICATION && currentMode != AudioManager.MODE_IN_CALL) {
-                    audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                    Log.d(TAG, "🔊 Mode audio forcé: MODE_IN_COMMUNICATION");
+                // Demander focus audio temporaire pour autoriser la modification
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    android.media.AudioFocusRequest focusRequest = new android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                        .build();
+                    audioManager.requestAudioFocus(focusRequest);
+                } else {
+                    audioManager.requestAudioFocus(null, AudioManager.STREAM_VOICE_CALL, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
                 }
 
+                audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
                 audioManager.setSpeakerphoneOn(enabled);
-                Log.d(TAG, "🔊 Haut-parleur: " + (enabled ? "ON" : "OFF") + " (mode=" + audioManager.getMode() + ")");
+                
+                // Petite pause pour laisser le système appliquer
+                Thread.sleep(100);
+                
+                Log.d(TAG, "🔊 Haut-parleur (Force): " + (enabled ? "ON" : "OFF") + " | Mode=" + audioManager.getMode() + " | IsSpeaker=" + audioManager.isSpeakerphoneOn());
             } catch (Exception e) {
                 Log.e(TAG, "❌ Erreur setSpeakerphoneOn: " + e.getMessage());
             }
-        } else {
-            Log.e(TAG, "❌ AudioManager null!");
         }
 
         JSObject result = new JSObject();
@@ -259,42 +265,20 @@ public class CallManagerPlugin extends Plugin {
         call.resolve(result);
     }
 
-    /**
-     * Vérifier état haut-parleur
-     */
-    @PluginMethod
-    public void isSpeakerphoneOn(PluginCall call) {
-        boolean isOn = audioManager != null && audioManager.isSpeakerphoneOn();
-
-        JSObject result = new JSObject();
-        result.put("speakerphoneOn", isOn);
-        call.resolve(result);
-    }
-
-    /**
-     * Activer/désactiver le micro (mute).
-     * Force MODE_IN_COMMUNICATION pour compatibilité Android 12+/Xiaomi.
-     */
     @PluginMethod
     public void setMicrophoneMute(PluginCall call) {
         Boolean muted = call.getBoolean("muted", false);
 
         if (audioManager != null) {
             try {
-                // Forcer le mode communication (nécessaire pour mute pendant appel)
-                int currentMode = audioManager.getMode();
-                if (currentMode != AudioManager.MODE_IN_COMMUNICATION && currentMode != AudioManager.MODE_IN_CALL) {
-                    audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                    Log.d(TAG, "🎙️ Mode audio forcé: MODE_IN_COMMUNICATION");
-                }
-
+                // Demander focus audio temporaire
+                audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
                 audioManager.setMicrophoneMute(muted);
-                Log.d(TAG, "🎙️ Micro: " + (muted ? "MUTE" : "ON") + " (mode=" + audioManager.getMode() + ")");
+                
+                Log.d(TAG, "🎙️ Micro (Force): " + (muted ? "MUTE" : "ON") + " | IsMuted=" + audioManager.isMicrophoneMute());
             } catch (Exception e) {
                 Log.e(TAG, "❌ Erreur setMicrophoneMute: " + e.getMessage());
             }
-        } else {
-            Log.e(TAG, "❌ AudioManager null!");
         }
 
         JSObject result = new JSObject();

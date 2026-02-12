@@ -214,7 +214,7 @@ export default function Debug() {
         <CardContent>
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div className="font-medium">Version app:</div>
-            <div>1.1.212</div>
+            <div>1.1.213</div>
             <div className="font-medium">User Agent:</div>
             <div className="truncate">{navigator.userAgent}</div>
             <div className="font-medium">Platform:</div>

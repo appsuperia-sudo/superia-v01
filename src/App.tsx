@@ -33,7 +33,7 @@ import { migratePhoneNotesToSupabase } from "./services/notesMigrationService";
 
 // Lazy loading pour améliorer les performances
 const Dashboard = lazy(() => import("./pages/Dashboard"));
-const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboardPage")); // My new dashboard page
+const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboardPage"));
 const Clients = lazy(() => import("./pages/Clients"));
 const Factures = lazy(() => import("./pages/Factures"));
 const Reparations = lazy(() => import("./pages/Reparations"));
@@ -265,7 +265,7 @@ const App = () => {
                           <Route path="clients" element={<Clients />} />
                           <Route path="risk-clients" element={<RiskClientsPage />} />
                           <Route path="blocked-numbers" element={<BlockedNumbersPage />} />
-                          <Route path="analytics-dashboard" element={<AnalyticsDashboard />} /> {/* New route */}
+                          <Route path="analytics-dashboard" element={<AnalyticsDashboard />} />
                           <Route path="call-sms-dashboard" element={<CallSmsDashboard />} />
                           <Route path="factures" element={<Factures />} />
                           <Route path="reparations" element={<Reparations />} />
