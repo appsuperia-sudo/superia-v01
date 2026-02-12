@@ -10,7 +10,7 @@
 import { localStorageService } from '@/services/localStorageService';
 import CalendarPlugin, { type CalendarEvent, type Calendar } from '@/plugins/CalendarPlugin';
 import { Capacitor } from '@capacitor/core';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface RDV {
   id: string;

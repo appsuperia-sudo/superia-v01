@@ -10,7 +10,7 @@
 
 import { Contacts, Contact, PhoneNumber } from '@capacitor-community/contacts';
 import { Capacitor } from '@capacitor/core';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/integrations/supabase/client';
 import { diagnosticService } from './diagnosticService';
 
 // ===========================
