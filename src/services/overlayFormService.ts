@@ -26,6 +26,7 @@ export interface OverlayFormPayload {
   modele: string;
   annee: string;
   phase: string;
+  referenceSerie?: string; // Nouveau: N° étiquette 96...
   defauts: string[];
   cp: string;
   ratingComm: number;
@@ -87,6 +88,7 @@ class OverlayFormService {
             modele: detail.modele || '',
             annee: detail.annee || '',
             phase: detail.phase || '',
+            referenceSerie: detail.referenceSerie || '',
             cp: detail.cp || '',
             defauts: detail.defauts || '[]',
             ratingComm: detail.ratingComm || 0,
@@ -132,6 +134,7 @@ class OverlayFormService {
           modele: result.modele || '',
           annee: result.annee || '',
           phase: result.phase || '',
+          referenceSerie: result.referenceSerie || '',
           cp: result.cp || '',
           defauts: result.defauts || '[]',
           ratingComm: result.ratingComm || 0,
@@ -239,6 +242,7 @@ class OverlayFormService {
 
     const overlayNote = `[${comId} - ${new Date().toLocaleDateString('fr-FR')}] `
       + `Comm=${ratingComm}/3 Intérêt=${ratingInterest}/3`
+      + (payload.referenceSerie ? ` | N° Série: ${payload.referenceSerie}` : '')
       + (defauts.length > 0 ? ` | Défauts: ${defauts.join(', ')}` : '')
       + (notes ? ` | ${notes}` : '');
 

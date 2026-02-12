@@ -242,8 +242,8 @@ public class CallEventStore {
      * Appelé par CallService quand l'utilisateur clique ENREGISTRER.
      */
     public void saveFormData(String comId, String phoneNumber, String marque,
-                             String modele, String annee, String cp,
-                             String defautsJson, int ratingComm, int ratingInterest) {
+                             String modele, String annee, String phase, String referenceSerie,
+                             String cp, String defautsJson, int ratingComm, int ratingInterest) {
         try {
             JSONObject form = new JSONObject();
             form.put("comId", comId);
@@ -251,6 +251,8 @@ public class CallEventStore {
             form.put("marque", marque != null ? marque : "");
             form.put("modele", modele != null ? modele : "");
             form.put("annee", annee != null ? annee : "");
+            form.put("phase", phase != null ? phase : "");
+            form.put("referenceSerie", referenceSerie != null ? referenceSerie : "");
             form.put("cp", cp != null ? cp : "");
             form.put("defauts", defautsJson != null ? defautsJson : "[]");
             form.put("ratingComm", ratingComm);

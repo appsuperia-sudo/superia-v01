@@ -469,25 +469,32 @@ export default function IncomingCallPage() {
       // Récupérer TOUS les clients pour trouver le max COM
       const clients = await clientService.getAll(1, 10000);
       let maxNum = 0;
+      
       if (clients && clients.length > 0) {
         clients.forEach(c => {
-          // Chercher dans nom ET telephone (parfois la ref est dans d'autres champs)
-          const match = c.nom?.match(/Com\s*(\d+)/i);
+          // Chercher UNIQUEMENT dans le nom pour la référence COM XXXX
+          // Regex stricte : "Com " suivi de 1 à 4 chiffres
+          const match = c.nom?.match(/^Com\s+(\d{1,4})$/i);
           if (match) {
             const num = parseInt(match[1]);
-            if (num > maxNum) maxNum = num;
+            // On limite à 5000 pour ignorer les données aberrantes comme les numéros de téléphone
+            if (num > maxNum && num < 5000) {
+              maxNum = num;
+            }
           }
         });
       }
-      // Si aucune ref trouvée dans la BDD, fallback à 4163 (dernière ref connue)
-      if (maxNum === 0) maxNum = 4163;
+      
+      // Fallback si rien n'est trouvé ou si on est en dessous de la dernière référence connue
+      // Jo a mentionné vouloir COM 4165
+      if (maxNum < 4164) maxNum = 4164;
+      
       const nextRef = `Com ${maxNum + 1}`;
       console.log(`📋 Prochaine référence client: ${nextRef} (max trouvé: ${maxNum})`);
       return nextRef;
     } catch (error) {
       console.error('❌ Erreur calcul référence:', error);
-      // Fallback sûr basé sur dernière ref connue
-      return `Com 4164`;
+      return `Com 4165`;
     }
   };
 
@@ -721,18 +728,16 @@ export default function IncomingCallPage() {
   const toggleSpeaker = async () => {
     try {
       if (Capacitor.isNativePlatform()) {
-        // Utiliser CALLCOM en priorité
-        const success = await callComService.toggleSpeaker();
-        if (success) {
-          const audioState = await callComService.getAudioState();
-          if (audioState) {
-            setSpeakerOn(audioState.isSpeaker);
-          }
-        } else {
-          // Fallback CallManager
-          const result = await CallManager.setSpeakerphoneOn({ enabled: !speakerOn });
-          setSpeakerOn(result.speakerphoneOn);
-        }
+        // FIX: Utiliser CallManager (AudioManager) au lieu de CallCom
+        // car CallCom nécessite d'être le Default Dialer.
+        const newState = !speakerOn;
+        const result = await CallManager.setSpeakerphoneOn({ enabled: newState });
+        setSpeakerOn(result.speakerphoneOn);
+        
+        toast({
+          title: result.speakerphoneOn ? "Haut-parleur activé" : "Haut-parleur désactivé",
+          duration: 1000,
+        });
       } else {
         setSpeakerOn(!speakerOn);
       }
@@ -744,18 +749,15 @@ export default function IncomingCallPage() {
   const toggleMic = async () => {
     try {
       if (Capacitor.isNativePlatform()) {
-        // Utiliser CALLCOM en priorité
-        const success = await callComService.toggleMute();
-        if (success) {
-          const audioState = await callComService.getAudioState();
-          if (audioState) {
-            setMicMuted(audioState.isMuted);
-          }
-        } else {
-          // Fallback CallManager
-          const result = await CallManager.setMicrophoneMute({ muted: !micMuted });
-          setMicMuted(result.muted);
-        }
+        // FIX: Utiliser CallManager (AudioManager) pour le micro
+        const newState = !micMuted;
+        const result = await CallManager.setMicrophoneMute({ muted: newState });
+        setMicMuted(result.muted);
+
+        toast({
+          title: result.muted ? "Micro coupé" : "Micro activé",
+          duration: 1000,
+        });
       } else {
         setMicMuted(!micMuted);
       }
@@ -850,6 +852,7 @@ export default function IncomingCallPage() {
         vehicule_marque: marqueFinal || undefined,
         vehicule_modele: modeleFinal || undefined,
         vehicule_annee: formData.vehicule_annee ? parseInt(formData.vehicule_annee) : undefined,
+        vehicule_phase: formData.vehicule_variante || undefined,
         notes: notesParts.length > 0 ? notesParts.join(' | ') : undefined,
         pannes_frequentes: formData.defauts_coches.length > 0 ? formData.defauts_coches : undefined,
       });
@@ -980,6 +983,7 @@ export default function IncomingCallPage() {
         vehicule_marque: marqueFinal || undefined,
         vehicule_modele: modeleFinal || undefined,
         vehicule_annee: formData.vehicule_annee ? parseInt(formData.vehicule_annee) : undefined,
+        vehicule_phase: formData.vehicule_variante || undefined,
         notes: notesParts.length > 0 ? (existingClient.notes ? `${existingClient.notes} | ${notesParts.join(' | ')}` : notesParts.join(' | ')) : undefined,
         nombre_interventions: (existingClient.nombre_interventions || 0) + 1,
       };
@@ -1017,12 +1021,23 @@ export default function IncomingCallPage() {
   };
 
   const toggleDefaut = (defaut: string) => {
-    setFormData(prev => ({
-      ...prev,
-      defauts_coches: prev.defauts_coches.includes(defaut)
-        ? prev.defauts_coches.filter(d => d !== defaut)
-        : [...prev.defauts_coches, defaut]
-    }));
+    setFormData(prev => {
+      let newDefauts = [...prev.defauts_coches];
+      
+      if (newDefauts.includes(defaut)) {
+        // Décocher
+        newDefauts = newDefauts.filter(d => d !== defaut);
+        // Si c'est un bouton principal (AntiB, Eg, Lg, Ajout), décocher aussi les sous-options
+        if (['AntiB', 'Eg', 'Lg', 'Ajout'].includes(defaut)) {
+          newDefauts = newDefauts.filter(d => !d.startsWith(defaut + ' '));
+        }
+      } else {
+        // Cocher
+        newDefauts.push(defaut);
+      }
+      
+      return { ...prev, defauts_coches: newDefauts };
+    });
   };
 
   // Format durée appel
@@ -1612,12 +1627,13 @@ Bien cordialement Johann Électro Services 35`
                     };
                     
                     const subOptions = subOptionsMap[defaut.label];
-                    const isMainSelected = formData.defauts_coches.some(d => d === defaut.label || d.startsWith(defaut.label + ' '));
+                    const isMainSelected = formData.defauts_coches.includes(defaut.label) || formData.defauts_coches.some(d => d.startsWith(defaut.label + ' '));
                     const isMenuOpen = openSubMenu === defaut.label;
 
                     return (
-                      <div key={defaut.id} className="flex flex-col gap-1">
+                      <div key={defaut.id} className="contents">
                         <button 
+                          type="button"
                           onClick={() => {
                             if (subOptions) {
                               setOpenSubMenu(isMenuOpen ? null : defaut.label);
@@ -1631,17 +1647,18 @@ Bien cordialement Johann Électro Services 35`
                           {defaut.label}
                         </button>
                         
-                        {/* Sous-options (Av/Ar ou RV/ODB) */}
+                        {/* Sous-options affichées en dessous de la ligne si ouvertes */}
                         {subOptions && isMenuOpen && (
-                          <div className="flex gap-1 animate-in slide-in-from-top-1 duration-200">
+                          <div className="col-span-4 flex gap-2 p-2 bg-slate-800/50 rounded-lg mt-1 mb-1 animate-in slide-in-from-top-1 duration-200">
                             {subOptions.map(opt => {
                               const tag = `${defaut.label} ${opt}`;
                               const isSubSelected = formData.defauts_coches.includes(tag);
                               return (
                                 <button 
                                   key={opt}
+                                  type="button"
                                   onClick={() => toggleDefaut(tag)}
-                                  className={`flex-1 py-1.5 rounded text-[10px] font-bold border ${
+                                  className={`flex-1 py-2 rounded-lg text-xs font-bold border ${
                                     isSubSelected ? 'bg-orange-600 text-white border-orange-500' : 'bg-slate-700 text-slate-400 border-slate-600'
                                   }`}>
                                   {opt}
@@ -1844,7 +1861,7 @@ Bien cordialement Johann Électro Services 35`
             <div className="flex items-center gap-2">
               <History className="w-4 h-4 text-blue-400" />
               <span className="text-blue-300 text-sm">
-                Ce num\u00e9ro a appel\u00e9 <span className="font-bold">{callHistory.length} fois</span>
+                Ce numéro a appelé <span className="font-bold">{callHistory.length} fois</span>
               </span>
               {callHistory[0] && (
                 <span className="text-slate-500 text-xs">
@@ -1855,9 +1872,9 @@ Bien cordialement Johann Électro Services 35`
           </div>
         )}
 
-        {/* Boutons Caller ID - Recherche du num\u00e9ro */}
+        {/* Boutons Caller ID - Recherche du numéro */}
         <div className="bg-slate-800/50 rounded-lg p-3 mb-3">
-          <p className="text-slate-400 text-xs mb-2 text-center">Identifier ce num\u00e9ro :</p>
+          <p className="text-slate-400 text-xs mb-2 text-center">Identifier ce numéro :</p>
           <div className="flex flex-wrap gap-2 justify-center">
             <button onClick={() => searchGooglePhone(phoneNumber)}
               className="px-3 py-2 bg-slate-700 rounded-lg text-white text-xs flex items-center gap-1 active:bg-slate-600">
@@ -1869,7 +1886,7 @@ Bien cordialement Johann Électro Services 35`
             </button>
             <button onClick={() => searchSociete(phoneNumber)}
               className="px-3 py-2 bg-slate-700 rounded-lg text-white text-xs flex items-center gap-1 active:bg-slate-600">
-              <Building2 className="w-4 h-4 text-purple-400" /> Soci\u00e9t\u00e9.com
+              <Building2 className="w-4 h-4 text-purple-400" /> Société.com
             </button>
           </div>
         </div>
@@ -1909,7 +1926,7 @@ Bien cordialement Johann Électro Services 35`
         </div>
 
         <div className="flex-1 space-y-3">
-          {/* Note rapide - TOUJOURS en premier pour prise de notes imm\u00e9diate */}
+          {/* Note rapide - TOUJOURS en premier pour prise de notes immédiate */}
           <div className="bg-yellow-600/10 border border-yellow-500/30 rounded-lg p-3 space-y-2">
             <p className="text-yellow-400 text-xs font-medium flex items-center gap-1">
               <MessageSquare className="w-3 h-3" /> Note rapide
@@ -1935,9 +1952,9 @@ Bien cordialement Johann Électro Services 35`
             </div>
           </div>
 
-          {/* R\u00e9f\u00e9rence - modifiable */}
+          {/* Référence - modifiable */}
           <div className="flex items-center gap-2">
-            <span className="text-slate-400 text-xs">R\u00e9f:</span>
+            <span className="text-slate-400 text-xs">Réf:</span>
             <input value={formData.reference}
               onChange={(e) => setFormData(prev => ({ ...prev, reference: e.target.value }))}
               placeholder="Com XXXX"
@@ -2099,14 +2116,60 @@ Bien cordialement Johann Électro Services 35`
 
           {/* Défauts */}
           <div>
-            <p className="text-slate-400 text-xs mb-2">Défaut(s)</p>
-            <div className="flex flex-wrap gap-2">
-              {DEFAUTS_COMMODO.map(defaut => (
-                <button key={defaut.id} onClick={() => toggleDefaut(defaut.label)}
-                  className={`px-3 py-1 rounded-full text-xs ${formData.defauts_coches.includes(defaut.label) ? 'bg-red-600 text-white' : 'bg-slate-800 text-slate-300 border border-slate-700'}`}>
-                  {defaut.label}
-                </button>
-              ))}
+            <p className="text-slate-400 text-xs mb-2 font-bold tracking-wider uppercase">Défauts</p>
+            <div className="grid grid-cols-4 gap-2">
+              {DEFAUTS_COMMODO.map(defaut => {
+                const subOptionsMap: Record<string, string[]> = {
+                  'AntiB': ['Av', 'Ar'],
+                  'Eg': ['Av', 'Ar'],
+                  'Lg': ['Av', 'Ar'],
+                  'Ajout': ['RV', 'ODB']
+                };
+                
+                const subOptions = subOptionsMap[defaut.label];
+                const isMainSelected = formData.defauts_coches.includes(defaut.label) || formData.defauts_coches.some(d => d.startsWith(defaut.label + ' '));
+                const isMenuOpen = openSubMenu === defaut.label;
+
+                return (
+                  <div key={defaut.id} className="contents">
+                    <button 
+                      type="button"
+                      onClick={() => {
+                        if (subOptions) {
+                          setOpenSubMenu(isMenuOpen ? null : defaut.label);
+                        } else {
+                          toggleDefaut(defaut.label);
+                        }
+                      }}
+                      className={`py-2 rounded-lg text-sm font-bold transition-all ${
+                        isMainSelected ? 'bg-red-600 text-white shadow-lg' : 'bg-slate-800 text-slate-400 border border-slate-700'
+                      }`}>
+                      {defaut.label}
+                    </button>
+                    
+                    {/* Sous-options affichées en dessous de la ligne si ouvertes */}
+                    {subOptions && isMenuOpen && (
+                      <div className="col-span-4 flex gap-2 p-2 bg-slate-800/50 rounded-lg mt-1 mb-1 animate-in slide-in-from-top-1 duration-200">
+                        {subOptions.map(opt => {
+                          const tag = `${defaut.label} ${opt}`;
+                          const isSubSelected = formData.defauts_coches.includes(tag);
+                          return (
+                            <button 
+                              key={opt}
+                              type="button"
+                              onClick={() => toggleDefaut(tag)}
+                              className={`flex-1 py-2 rounded-lg text-xs font-bold border ${
+                                isSubSelected ? 'bg-orange-600 text-white border-orange-500' : 'bg-slate-700 text-slate-400 border-slate-600'
+                              }`}>
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 

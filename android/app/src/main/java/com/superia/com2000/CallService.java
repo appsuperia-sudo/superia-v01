@@ -74,6 +74,7 @@ public class CallService extends Service {
     private String selectedModele = "";
     private Generation selectedGen = null;
     private String selectedAnnee = "";
+    private String selectedSerie = ""; // Nouveau: N° étiquette 96...
 
     static class Generation {
         String name;
@@ -94,7 +95,11 @@ public class CallService extends Service {
     }
 
     private void initGenerationsData() {
-        generationsMap.put("206", Arrays.asList(new Generation("Ph 1 (98-01)", 1998, 2001), new Generation("Ph 2 (01-09)", 2001, 2009), new Generation("206+ (09-13)", 2009, 2013)));
+        generationsMap.put("206", Arrays.asList(
+            new Generation("Ph 1 (98-03)", 1998, 2003), 
+            new Generation("Ph 2 (03-09)", 2003, 2009), 
+            new Generation("206+ (09-15)", 2009, 2015)
+        ));
         generationsMap.put("207", Arrays.asList(new Generation("Unique (06-14)", 2006, 2014)));
         generationsMap.put("208", Arrays.asList(new Generation("Gen 1 (12-19)", 2012, 2019), new Generation("Gen 2 (19-26)", 2019, 2026)));
         generationsMap.put("307", Arrays.asList(new Generation("Ph 1 (01-05)", 2001, 2005), new Generation("Ph 2 (05-08)", 2005, 2008)));
@@ -302,10 +307,13 @@ public class CallService extends Service {
     private int ratingInterest = 0;
 
     private void buildFinalSection(LinearLayout r) {
-        addSectionLabel(r, "5. CODE POSTAL");
+        addSectionLabel(r, "5. N° SÉRIE / ÉTIQUETTE (96...)");
+        addManualInput(r, "Numéro de série", val -> { selectedSerie = val; });
+
+        addSectionLabel(r, "6. CODE POSTAL");
         addManualInput(r, "Code Postal", val -> { selectedCp = val; });
 
-        addSectionLabel(r, "6. DÉFAUTS");
+        addSectionLabel(r, "7. DÉFAUTS");
         final GridLayout gd = createGrid(4);
         final List<String> checkedDefauts = new ArrayList<>();
 
@@ -410,7 +418,8 @@ public class CallService extends Service {
         Button s = createStyledButton("ENREGISTRER", COLOR_ACCENT);
         s.setOnClickListener(v -> {
             CallEventStore store = new CallEventStore(this);
-            store.saveFormData(getNextComId(), currentPhoneNumber, selectedMarque, selectedModele, selectedAnnee, selectedCp, new org.json.JSONArray(checkedDefauts).toString(), 0, 0);
+            String phaseName = (selectedGen != null) ? selectedGen.name : "";
+            store.saveFormData(getNextComId(), currentPhoneNumber, selectedMarque, selectedModele, selectedAnnee, phaseName, selectedSerie, selectedCp, new org.json.JSONArray(checkedDefauts).toString(), 0, 0);
             incrementComId();
             stopSelfWithDelay();
         });

@@ -80,7 +80,7 @@ const Layout = memo(() => {
               </div>
               <div className="hidden sm:block">
                 <h1 className="text-lg md:text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                  SUPERIA V1.1.210
+                  SUPERIA V1.1.212
                 </h1>
                 <p className="text-xs text-slate-400">
                   🤖 AI-Powered
