@@ -34,12 +34,12 @@ export function useBlockedNumbers() {
         description: "Le numéro a été ajouté à la liste des numéros bloqués",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('[useBlockedNumbers] Error blocking number:', error);
       toast({
         variant: "destructive",
         title: "❌ Erreur",
-        description: error.message || "Impossible de bloquer le numéro",
+        description: error instanceof Error ? error.message : "Impossible de bloquer le numéro",
       });
     },
   });
@@ -54,12 +54,12 @@ export function useBlockedNumbers() {
         description: "Le numéro a été retiré de la liste des numéros bloqués",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('[useBlockedNumbers] Error unblocking number:', error);
       toast({
         variant: "destructive",
         title: "❌ Erreur",
-        description: error.message || "Impossible de débloquer le numéro",
+        description: error instanceof Error ? error.message : "Impossible de débloquer le numéro",
       });
     },
   });
@@ -74,12 +74,12 @@ export function useBlockedNumbers() {
         description: "Le numéro a été supprimé définitivement",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('[useBlockedNumbers] Error deleting number:', error);
       toast({
         variant: "destructive",
         title: "❌ Erreur",
-        description: error.message || "Impossible de supprimer le numéro",
+        description: error instanceof Error ? error.message : "Impossible de supprimer le numéro",
       });
     },
   });

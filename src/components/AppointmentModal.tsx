@@ -5,9 +5,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Calendar, Clock } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import type { Client } from "@/services/clientService";
 
 interface AppointmentModalProps {
-  client: any;
+  client: Client;
   open: boolean;
   onClose: () => void;
 }

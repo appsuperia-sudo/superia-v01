@@ -130,11 +130,11 @@ export const FactureFormModal = ({ open, onClose, clientId, reparationId }: Fact
         });
         onClose();
       },
-      onError: (error: any) => {
+      onError: (error: unknown) => {
         console.error('❌ Erreur création facture:', error);
         toast({
           title: "❌ Erreur",
-          description: error.message || "Impossible de créer la facture",
+          description: error instanceof Error ? error.message : "Impossible de créer la facture",
           variant: "destructive"
         });
       }

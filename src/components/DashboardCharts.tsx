@@ -2,10 +2,29 @@ import { TrendingUp, Users, Crown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, AreaChart, Area, CartesianGrid } from 'recharts';
 
+interface ClientStats {
+  vip: number;
+  interessant: number;
+  commun: number;
+  negatif: number;
+  total: number;
+  ca_total: number;
+}
+
+interface InterventionStats {
+  total: number;
+}
+
+interface VipClient {
+  nom: string;
+  ca_total: number;
+  nombre_interventions: number;
+}
+
 interface DashboardChartsProps {
-  clientStats: any;
-  interventionStats: any;
-  vipClients: any[];
+  clientStats: ClientStats | null;
+  interventionStats: InterventionStats | null;
+  vipClients: VipClient[];
 }
 
 export default function DashboardCharts({ clientStats, interventionStats, vipClients }: DashboardChartsProps) {
@@ -25,7 +44,7 @@ export default function DashboardCharts({ clientStats, interventionStats, vipCli
   ].filter(item => item.value > 0);
 
   // Bar chart - Top 10 clients par CA
-  const topClientsData = (vipClients || []).slice(0, 10).map((client: any) => ({
+  const topClientsData = (vipClients || []).slice(0, 10).map((client) => ({
     name: client.nom.length > 15 ? client.nom.substring(0, 12) + '...' : client.nom,
     ca: client.ca_total,
     interventions: client.nombre_interventions
@@ -79,7 +98,7 @@ export default function DashboardCharts({ clientStats, interventionStats, vipCli
                   borderRadius: '8px',
                   color: '#e2e8f0'
                 }}
-                formatter={(value: any) => [`${value}€`, 'CA']}
+                formatter={(value: number | string) => [`${value}€`, 'CA']}
               />
               <Area
                 type="monotone"
@@ -113,7 +132,7 @@ export default function DashboardCharts({ clientStats, interventionStats, vipCli
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                label={({ name, percent }: any) => `${name} ${(percent * 100).toFixed(0)}%`}
+                label={({ name, percent }: { name: string; percent: number }) => `${name} ${(percent * 100).toFixed(0)}%`}
                 outerRadius={70}
                 fill="#8884d8"
                 dataKey="value"
@@ -166,7 +185,7 @@ export default function DashboardCharts({ clientStats, interventionStats, vipCli
                   borderRadius: '8px',
                   color: '#e2e8f0'
                 }}
-                formatter={(value: any, name: any) => {
+                formatter={(value: number | string, name: string) => {
                   if (name === 'ca') return [`${value}€`, 'CA Total'];
                   if (name === 'interventions') return [value, 'Interventions'];
                   return [value, name];

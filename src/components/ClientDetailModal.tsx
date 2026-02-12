@@ -8,11 +8,12 @@ import { useInterventionsByClient } from "@/hooks/useInterventions";
 import { useToast } from "@/hooks/use-toast";
 import { AppointmentModal } from "./AppointmentModal";
 import { PredictiveAnalysisCard } from "./ai/PredictiveAnalysisCard";
+import type { Client } from "@/services/clientService";
 
 const ClientAIRecommendations = lazy(() => import("./ClientAIRecommendations"));
 
 interface ClientDetailModalProps {
-  client: any;
+  client: Client | null;
   open: boolean;
   onClose: () => void;
   onEdit?: () => void;
