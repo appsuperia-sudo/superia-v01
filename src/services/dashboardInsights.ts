@@ -7,7 +7,40 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
-import { startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, addDays, differenceInDays } from 'date-fns';
+import { startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
+
+// Shapes des résultats Supabase avec joins
+interface RdvRow {
+  id: string;
+  date_intervention: string;
+  type_intervention: string | null;
+  clients: { nom: string; prenom: string | null } | null;
+}
+
+interface UrgentRow {
+  id: string;
+  type_intervention: string | null;
+  priorite: string;
+  clients: { nom: string; prenom: string | null } | null;
+}
+
+interface PackageRow {
+  id: string;
+  reference: string;
+  fournisseur: string | null;
+  date_livraison_prevue: string;
+}
+
+interface AnnonceRow {
+  id: string;
+  titre: string;
+  plateforme: string;
+  date_expiration: string;
+}
+
+interface MontantRow {
+  montant_total: number | null;
+}
 
 export interface TodayInsights {
   rdvCount: number;
@@ -111,7 +144,7 @@ class DashboardInsightsService {
         .lte('date_intervention', endDay.toISOString())
         .order('date_intervention', { ascending: true });
 
-      const rdvList = (rdvData || []).map((rdv: any) => ({
+      const rdvList = (rdvData || []).map((rdv: RdvRow) => ({
         id: rdv.id,
         clientName: rdv.clients ? `${rdv.clients.prenom || ''} ${rdv.clients.nom}`.trim() : 'Client inconnu',
         time: new Date(rdv.date_intervention).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
@@ -138,7 +171,7 @@ class DashboardInsightsService {
         .gte('date_livraison_prevue', startDay.toISOString())
         .lte('date_livraison_prevue', endDay.toISOString());
 
-      const expectedPackages = (packagesData || []).map((pkg: any) => ({
+      const expectedPackages = (packagesData || []).map((pkg: PackageRow) => ({
         id: pkg.id,
         reference: pkg.reference,
         supplier: pkg.fournisseur || 'Fournisseur inconnu',
@@ -157,7 +190,7 @@ class DashboardInsightsService {
         .eq('priorite', 'urgent')
         .neq('statut', 'termine');
 
-      const urgentInterventions = (urgentData || []).map((urgent: any) => ({
+      const urgentInterventions = (urgentData || []).map((urgent: UrgentRow) => ({
         id: urgent.id,
         clientName: urgent.clients ? `${urgent.clients.prenom || ''} ${urgent.clients.nom}`.trim() : 'Client inconnu',
         type: urgent.type_intervention || 'Intervention',
@@ -170,7 +203,7 @@ class DashboardInsightsService {
         .select('montant_total')
         .eq('statut', 'en_attente');
 
-      const unpaidAmount = (unpaidData || []).reduce((sum: number, f: any) => sum + (f.montant_total || 0), 0);
+      const unpaidAmount = (unpaidData || []).reduce((sum: number, f: MontantRow) => sum + (f.montant_total || 0), 0);
 
       return {
         rdvCount: rdvList.length,
@@ -209,7 +242,7 @@ class DashboardInsightsService {
 
       // Grouper par jour
       const rdvByDay: Record<string, number> = {};
-      (rdvData || []).forEach((rdv: any) => {
+      (rdvData || []).forEach((rdv: { date_intervention: string }) => {
         const day = new Date(rdv.date_intervention).toLocaleDateString('fr-FR', { weekday: 'short' });
         rdvByDay[day] = (rdvByDay[day] || 0) + 1;
       });
@@ -222,7 +255,7 @@ class DashboardInsightsService {
         .gte('date_expiration', today.toISOString())
         .lte('date_expiration', endWeekDate.toISOString());
 
-      const annoncesToRenew = (annoncesData || []).map((annonce: any) => ({
+      const annoncesToRenew = (annoncesData || []).map((annonce: AnnonceRow) => ({
         id: annonce.id,
         title: annonce.titre,
         platform: annonce.plateforme,
@@ -290,7 +323,7 @@ class DashboardInsightsService {
         .lte('created_at', endMonthDate.toISOString())
         .eq('statut', 'payee');
 
-      const revenue = (facturesData || []).reduce((sum: number, f: any) => sum + (f.montant_total || 0), 0);
+      const revenue = (facturesData || []).reduce((sum: number, f: MontantRow) => sum + (f.montant_total || 0), 0);
 
       // Dépenses (commandes stock)
       const { data: commandesData } = await supabase
@@ -299,7 +332,7 @@ class DashboardInsightsService {
         .gte('created_at', startMonthDate.toISOString())
         .lte('created_at', endMonthDate.toISOString());
 
-      const expenses = (commandesData || []).reduce((sum: number, c: any) => sum + (c.montant_total || 0), 0);
+      const expenses = (commandesData || []).reduce((sum: number, c: MontantRow) => sum + (c.montant_total || 0), 0);
 
       // 3. Nouveaux vs anciens clients
       const { count: newClientsCount } = await supabase
