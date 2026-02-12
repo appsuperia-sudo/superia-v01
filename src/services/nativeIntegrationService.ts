@@ -168,7 +168,7 @@ class NativeIntegrationService {
             console.log('[NativeIntegration] SMS envoyé:', phoneNumber);
             resolve();
           },
-          (error: any) => {
+          (error: unknown) => {
             console.error('[NativeIntegration] Erreur envoi SMS:', error);
             reject(error);
           }

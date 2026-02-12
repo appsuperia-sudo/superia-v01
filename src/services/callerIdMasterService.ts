@@ -12,7 +12,7 @@ export interface CallerIdResult {
   photoUrl?: string;
   spamScore?: number;
   location?: string;
-  clientInfo?: any; // Infos client Supabase si trouvé
+  clientInfo?: { id: string; nom: string; prenom?: string; telephone: string; statut?: string };
 }
 
 class CallerIdMasterService {

@@ -3,6 +3,7 @@ import { AlertTriangle, RefreshCw, Home, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { networkStatusService } from '@/services/networkStatusService';
+import type { Subscription } from 'rxjs';
 
 interface Props {
   children: ReactNode;
@@ -16,7 +17,7 @@ interface State {
 }
 
 export class ErrorBoundary extends Component<Props, State> {
-  private networkSubscription: any;
+  private networkSubscription: Subscription | null = null;
 
   constructor(props: Props) {
     super(props);

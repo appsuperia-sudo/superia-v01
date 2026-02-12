@@ -21,7 +21,7 @@ const RiskClientsPage = memo(() => {
   const [selectedRiskLevel, setSelectedRiskLevel] = useState<string | "all">("all");
   const [selectedAction, setSelectedAction] = useState<string | "all">("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedClient, setSelectedClient] = useState<any>(null);
+  const [selectedClient, setSelectedClient] = useState<SupabaseClient | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const { toast } = useToast();
@@ -78,7 +78,7 @@ const RiskClientsPage = memo(() => {
   const clients = allRiskClients; // Pour l'instant, pas de filtre supplémentaire côté client
 
   // Ouvrir détail client
-  const handleClientClick = useCallback((client: any) => {
+  const handleClientClick = useCallback((client: SupabaseClient) => {
     setSelectedClient(client);
     setDetailModalOpen(true);
   }, []);

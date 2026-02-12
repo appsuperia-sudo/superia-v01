@@ -373,7 +373,7 @@ const BlockedNumbersPage = memo(() => {
             </div>
             <div>
               <Label htmlFor="type">Type de menace</Label>
-              <Select value={formTypeMenace} onValueChange={(v: any) => setFormTypeMenace(v)}>
+              <Select value={formTypeMenace} onValueChange={(v: string) => setFormTypeMenace(v)}>
                 <SelectTrigger className="bg-slate-700 border-slate-600">
                   <SelectValue />
                 </SelectTrigger>

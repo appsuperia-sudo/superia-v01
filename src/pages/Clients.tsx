@@ -30,7 +30,7 @@ const Clients = memo(() => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatut, setSelectedStatut] = useState<ClientStatut | "all">("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedClient, setSelectedClient] = useState<any>(null);
+  const [selectedClient, setSelectedClient] = useState<SupabaseClient | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -122,7 +122,7 @@ const Clients = memo(() => {
   }, []);
 
   // Ouvrir détail client
-  const handleClientClick = useCallback((client: any) => {
+  const handleClientClick = useCallback((client: SupabaseClient) => {
     setSelectedClient(client);
     setDetailModalOpen(true);
   }, []);

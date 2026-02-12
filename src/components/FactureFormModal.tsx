@@ -250,7 +250,7 @@ export const FactureFormModal = ({ open, onClose, clientId, reparationId }: Fact
             </Label>
             <Select
               value={formData.mode_paiement}
-              onValueChange={(value: any) => setFormData(prev => ({ ...prev, mode_paiement: value }))}
+              onValueChange={(value: string) => setFormData(prev => ({ ...prev, mode_paiement: value }))}
             >
               <SelectTrigger className="bg-slate-700/50 border-slate-600 text-white">
                 <SelectValue placeholder="Sélectionner un mode de paiement" />

@@ -166,7 +166,7 @@ class StockPredictiveService {
 
       if (error) throw error;
 
-      return data.map((s: any) => ({
+      return data.map((s: Record<string, unknown>) => ({
         fournisseur: s.fournisseur,
         nbReferences: s.nb_references,
         montantTotal: s.montant_total,

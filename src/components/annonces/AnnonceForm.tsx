@@ -60,7 +60,7 @@ export function AnnonceForm({ annonce, onSubmit, onCancel }: AnnonceFormProps) {
     onSubmit(formData);
   };
 
-  const handleInputChange = (field: keyof AnnonceData, value: any) => {
+  const handleInputChange = (field: keyof AnnonceData, value: AnnonceData[keyof AnnonceData]) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 

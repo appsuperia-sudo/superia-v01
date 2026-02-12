@@ -11,6 +11,7 @@ import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { COMPANY_INFO } from '@/constants/company';
+import type { jsPDF } from 'jspdf';
 
 export interface FactureData {
   numero: string;
@@ -138,7 +139,7 @@ class PDFExportService {
   /**
    * Construire contenu facture
    */
-  private buildFactureContent(doc: any, facture: FactureData) {
+  private buildFactureContent(doc: jsPDF, facture: FactureData) {
     const pageWidth = doc.internal.pageSize.getWidth();
     let y = 20;
 
@@ -432,7 +433,7 @@ class PDFExportService {
   /**
    * Construire contenu attestation
    */
-  private buildAttestationContent(doc: any, attestation: AttestationData) {
+  private buildAttestationContent(doc: jsPDF, attestation: AttestationData) {
     const pageWidth = doc.internal.pageSize.getWidth();
     let y = 30;
 
@@ -655,7 +656,7 @@ class PDFExportService {
   /**
    * Charger jsPDF dynamiquement
    */
-  private async loadJsPDF(): Promise<any> {
+  private async loadJsPDF(): Promise<typeof jsPDF> {
     try {
       // Import dynamique de jsPDF
       const { jsPDF } = await import('jspdf');
