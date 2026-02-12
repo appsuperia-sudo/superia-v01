@@ -6,7 +6,7 @@ import { diagnosticService } from "./services/diagnosticService";
 // Initialiser diagnostic AVANT tout
 console.log('🔧 [STARTUP] Initialisation diagnostic service...');
 diagnosticService.initialize();
-diagnosticService.logInfo('Application SUPERIA v1.1.45 démarrage', {
+diagnosticService.logInfo('Application SUPERIA v1.1.212 démarrage', {
   timestamp: new Date().toISOString(),
   location: window.location.href,
 });

@@ -434,7 +434,7 @@ export default function UnifiedTestPage() {
 
   const createContactFromCall = async (call: RecentCall) => {
     try {
-      setLoading(true);
+      setLoading('create-contact');
 
       const { data: existingClient } = await supabase
         .from('clients')
@@ -476,7 +476,7 @@ export default function UnifiedTestPage() {
         variant: 'destructive',
       });
     } finally {
-      setLoading(false);
+      setLoading(null);
     }
   };
 
@@ -661,7 +661,7 @@ export default function UnifiedTestPage() {
     }
 
     try {
-      setLoading(true);
+      setLoading('rename-contact');
 
       const { error } = await supabase
         .from('clients')
@@ -687,7 +687,7 @@ export default function UnifiedTestPage() {
         variant: 'destructive',
       });
     } finally {
-      setLoading(false);
+      setLoading(null);
     }
   };
 
