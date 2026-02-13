@@ -130,6 +130,30 @@ export default function IncomingCallPage() {
   const [quickNoteInput, setQuickNoteInput] = useState('');
   const [currentCallId, setCurrentCallId] = useState<string | null>(null);
   const [showSmsMenu, setShowSmsMenu] = useState(false);
+  const [isDefaultDialer, setIsDefaultDialer] = useState(true);
+
+  // Vérifier si Superia est le dialer par défaut
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      callComService.isDefaultDialer().then(setIsDefaultDialer);
+    }
+  }, []);
+
+  const handleRequestDefaultDialer = async () => {
+    try {
+      await callComService.requestDefaultDialer();
+      // Re-vérifier après un court délai
+      setTimeout(async () => {
+        const isDefault = await callComService.isDefaultDialer();
+        setIsDefaultDialer(isDefault);
+        if (isDefault) {
+          toast({ title: "Audio activé", description: "Superia peut maintenant gérer le son." });
+        }
+      }, 2000);
+    } catch (error) {
+      console.error('Erreur requestDefaultDialer:', error);
+    }
+  };
 
   // Initialisation selon le mode
   useEffect(() => {
@@ -728,16 +752,23 @@ export default function IncomingCallPage() {
   const toggleSpeaker = async () => {
     try {
       if (Capacitor.isNativePlatform()) {
-        // FIX: Utiliser CallManager (AudioManager) au lieu de CallCom
-        // car CallCom nécessite d'être le Default Dialer.
-        const newState = !speakerOn;
-        const result = await CallManager.setSpeakerphoneOn({ enabled: newState });
-        setSpeakerOn(result.speakerphoneOn);
+        // Utiliser CALLCOM qui est maintenant un InCallService réactivé
+        const success = await callComService.toggleSpeaker();
         
-        toast({
-          title: result.speakerphoneOn ? "Haut-parleur activé" : "Haut-parleur désactivé",
-          duration: 1000,
-        });
+        if (success) {
+          setSpeakerOn(!speakerOn);
+          toast({
+            title: !speakerOn ? "Haut-parleur activé" : "Haut-parleur désactivé",
+            duration: 1000,
+          });
+        } else {
+          // Si échec, c'est probablement un problème de rôle Dialer
+          toast({
+            title: "Action impossible",
+            description: "Superia doit être l'app d'appel par défaut pour gérer le son.",
+            variant: "destructive"
+          });
+        }
       } else {
         setSpeakerOn(!speakerOn);
       }
@@ -749,15 +780,21 @@ export default function IncomingCallPage() {
   const toggleMic = async () => {
     try {
       if (Capacitor.isNativePlatform()) {
-        // FIX: Utiliser CallManager (AudioManager) pour le micro
-        const newState = !micMuted;
-        const result = await CallManager.setMicrophoneMute({ muted: newState });
-        setMicMuted(result.muted);
-
-        toast({
-          title: result.muted ? "Micro coupé" : "Micro activé",
-          duration: 1000,
-        });
+        const success = await callComService.toggleMute();
+        
+        if (success) {
+          setMicMuted(!micMuted);
+          toast({
+            title: !micMuted ? "Micro coupé" : "Micro activé",
+            duration: 1000,
+          });
+        } else {
+          toast({
+            title: "Action impossible",
+            description: "Autorisez Superia comme app d'appel par défaut.",
+            variant: "destructive"
+          });
+        }
       } else {
         setMicMuted(!micMuted);
       }
@@ -1796,10 +1833,25 @@ Bien cordialement Johann Électro Services 35`
   if (step === 'identify') {
     return (
       <div className="fixed inset-0 bg-slate-900 p-4 pb-24 flex flex-col">
-        {/* 📞 CALLCOM Header */}
+        {/* Header */}
         <div className="text-center mb-3">
           <h1 className="text-xl font-bold text-white tracking-wider">CALLCOM</h1>
         </div>
+
+        {/* Alerte Droits Audio */}
+        {!isDefaultDialer && (
+          <div className="mb-3 p-3 bg-orange-600/20 border border-orange-500 rounded-xl flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2">
+            <div className="flex-1">
+              <p className="text-orange-400 text-[10px] font-bold uppercase tracking-wider">Audio restreint</p>
+              <p className="text-slate-300 text-[10px]">Superia doit être l'app d'appel par défaut pour PH/Micro.</p>
+            </div>
+            <button 
+              onClick={handleRequestDefaultDialer}
+              className="px-3 py-1.5 bg-orange-600 text-white text-[10px] font-bold rounded-lg active:bg-orange-700 transition-colors">
+              ACTIVER
+            </button>
+          </div>
+        )}
 
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">

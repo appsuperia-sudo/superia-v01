@@ -160,18 +160,17 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
-        <!-- Service expert CALLCOM désactivé pour éviter les conflits de composeur -->
-        <!-- 
+        <!-- Service expert CALLCOM réactivé pour autoriser le contrôle audio -->
         <service
             android:name=".callcom.CallComService"
             android:permission="android.permission.BIND_INCALL_SERVICE"
+            android:foregroundServiceType="phoneCall"
             android:exported="true">
-            <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true" />
+            <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="false" />
             <intent-filter>
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>
         </service>
-        -->
 
         <!-- FileProvider -->
         <provider

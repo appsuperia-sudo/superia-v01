@@ -206,7 +206,7 @@ class DiagnosticService {
   exportErrors(): string {
     return JSON.stringify({
       timestamp: new Date().toISOString(),
-      appVersion: '1.1.213',
+      appVersion: '1.1.214',
       errors: this.errors,
     }, null, 2);
   }
